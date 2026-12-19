@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use JEPA-Lite in research or education, please cite it as below."
+title: "JEPA-Lite: Lightweight Joint Embedding Predictive Architecture"
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/MAEBR/jepa-lite"
+authors:
+  - name: "MAEBR Contributors"
+keywords:
+  - jepa
+  - i-jepa
+  - self-supervised-learning
+  - representation-learning
+  - vision-transformer
+  - pytorch

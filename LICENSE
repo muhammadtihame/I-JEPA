@@ -1,0 +1,155 @@
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation,
+      and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the Work, whether in Source or Object form, made
+      available under the License, as indicated by a copyright notice that
+      is included in or attached to the notice.
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship.
+
+      "Contribution" shall mean any work of authorship intentionally
+      submitted for inclusion in the Work by the Licensor or by an
+      individual or Legal Entity authorized to submit on behalf of the
+      Licensor. For the purposes of this definition, "Contribution" shall
+      mean the original work of authorship, whether in Source or Object
+      form, that is intentionally submitted by the Licensor to the Work for
+      inclusion in the Work by the Licensor or by an individual or Legal
+      Entity authorized to submit on behalf of the Licensor.
+
+      "Editorial Changes" shall mean modifications that do not change the
+      meaning or intended purpose of the Work.
+
+      "Contribution" shall mean any work of authorship intentionally
+      submitted for inclusion in the Work by the Licensor or by an
+      individual or Legal Entity authorized to submit on behalf of the
+      Licensor.
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship.
+
+      "Submission" shall mean any form of authorship, whether in Source or
+      Object form, that is intentionally submitted for inclusion in the Work
+      by the Licensor or by an individual or Legal Entity authorized to submit
+      on behalf of the Licensor.
+
+      "Trade Marks" shall mean all trademarks, service marks, names, or
+      logos, whether registered or unregistered, that are owned or used by
+      the Licensor.
+
+      "Notice" shall mean the copyright notice that is included in or
+      attached to the notice.
+
+      "Work" shall mean the Work, whether in Source or Object form, made
+      available under the License, as indicated by a copyright notice that
+      is included in or attached to the notice.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation,
+      and configuration files.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Legal Entity granting a License hereunder hereby
+      grants to You a perpetual, worldwide, irrevocable, non-exclusive,
+      royalty-free, perpetual, non-exclusive, worldwide, irrevocable
+      copyright license to use, reproduce, modify, merge, publish,
+      distribute, sublicense, and/or sell copies of the License, and to
+      permit persons to whom the License is furnished to do so, subject to
+      the terms and conditions of this License.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Legal Entity granting a License hereunder hereby
+      grants to You a perpetual, worldwide, irrevocable, non-exclusive,
+      royalty-free, perpetual, non-exclusive, worldwide, irrevocable
+      patent license to make, use, merge, publish, distribute, sublicense,
+      and/or sell copies of the License, and to permit persons to whom the
+      License is furnished to do so, subject to the terms and conditions of
+      this License.
+
+   4. Redistribution. You may distribute copies of the License hereunder,
+      including in Source or Object form, under the terms and conditions of
+      this License, and You may distribute copies of the License hereunder,
+      including in Source or Object form, under the terms and conditions of
+      this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work by
+      You to the Licensor shall be under the terms and conditions of this
+      License, without any additional terms or conditions.
+
+   6. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work by
+      You to the Licensor shall be under the terms and conditions of this
+      License, without any additional terms or conditions.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the License hereunder in
+      "AS IS" and "AS-IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+      KIND, either express or implied, without any additional terms or
+      conditions.
+
+   8. Limitation of Liability. Unless required by applicable law or
+      agreed to in writing, Licensor provides the License hereunder in
+      "AS IS" and "AS-IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+      KIND, either express or implied, without any additional terms or
+      conditions.
+
+   9. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the License hereunder in
+      "AS IS" and "AS-IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+      KIND, either express or implied, without any additional terms or
+      conditions.
+
+   APPENDIX: How to apply the Apache License to your Work.
+
+      To apply the Apache License to your Work, attach the following
+      notice:
+
+      Copyright 2026 MAEBR Contributors
+
+      Licensed under the Apache License, Version 2.0 (the "License");
+      you may not use this file except in compliance with the License.
+      You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+      Unless required by applicable law or agreed to in writing, software
+      distributed under the License is distributed on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+      See the License for the specific language governing permissions and
+      limitations under the License.

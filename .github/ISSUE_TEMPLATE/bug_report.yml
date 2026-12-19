@@ -1,0 +1,25 @@
+name: Bug Report
+description: Report a reproducible bug in JEPA-Lite.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Exact command, config, and minimal snippet.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Output of `jepa-lite doctor`.
+    validations:
+      required: true

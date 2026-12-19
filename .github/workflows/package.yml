@@ -1,0 +1,36 @@
+name: Package Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install build
+
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Install wheel into clean venv and run smoke test outside repo
+        run: |
+          python -m venv /tmp/verify-venv
+          /tmp/verify-venv/bin/pip install --upgrade pip
+          /tmp/verify-venv/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/verify-venv/bin/python -c "import jepa_lite; print(jepa_lite.__version__)"
+          /tmp/verify-venv/bin/jepa-lite --help
+          /tmp/verify-venv/bin/jepa-lite smoke --device cpu --output-dir /tmp/smoke-out
