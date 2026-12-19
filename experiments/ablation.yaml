@@ -1,0 +1,71 @@
+name: ablation-suite
+output_dir: runs/ablation
+seeds: [42]
+evaluate: true
+
+experiments:
+  - name: A-baseline-smooth-l1
+    config: ../configs/tiny.yaml
+    overrides:
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: B-cosine-prediction
+    config: ../configs/tiny.yaml
+    overrides:
+      - loss.name=cosine
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: C-random-masking
+    config: ../configs/tiny.yaml
+    overrides:
+      - masking.strategy=random
+      - masking.random_mask_ratio=0.5
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: D-ema-constant-099
+    config: ../configs/tiny.yaml
+    overrides:
+      - ema.schedule=constant
+      - ema.start=0.99
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: E-larger-predictor
+    config: ../configs/tiny.yaml
+    overrides:
+      - predictor.embed_dim=128
+      - predictor.depth=3
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: F-tighter-context
+    config: ../configs/tiny.yaml
+    overrides:
+      - masking.context_scale=[0.6, 0.8]
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: G-vicreg-hybrid
+    config: ../configs/tiny.yaml
+    overrides:
+      - regularization.variance_weight=0.1
+      - regularization.covariance_weight=0.01
+      - training.epochs=5
+      - data.train_subset=1024
+      - data.validation_subset=256
+
+  - name: H-random-init-baseline
+    config: ../configs/tiny.yaml
+    random_baseline: true
+    overrides:
+      - data.train_subset=1024
+      - data.validation_subset=256

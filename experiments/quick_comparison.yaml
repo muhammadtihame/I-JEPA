@@ -1,0 +1,19 @@
+name: quick-comparison
+output_dir: runs/quick_comparison
+seeds: [42]
+evaluate: true
+
+experiments:
+  - name: smoke-multiblock
+    config: ../configs/smoke.yaml
+    overrides:
+      - masking.strategy=multiblock
+
+  - name: smoke-random
+    config: ../configs/smoke.yaml
+    overrides:
+      - masking.strategy=random
+
+  - name: smoke-random-init
+    config: ../configs/smoke.yaml
+    random_baseline: true

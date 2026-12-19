@@ -1,0 +1,10 @@
+name: baseline-experiment
+output_dir: runs/baseline_suite
+seeds: [42]
+evaluate: true
+
+experiments:
+  - name: baseline-tiny
+    config: ../configs/tiny.yaml
+    overrides:
+      - training.epochs=10
