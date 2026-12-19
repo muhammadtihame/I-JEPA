@@ -1,0 +1,13 @@
+inherits: tiny.yaml
+
+project:
+  experiment_name: custom-unlabeled
+
+data:
+  dataset: unlabeled
+  root: ./data/custom_images
+  download: false
+  image_size: 64
+
+model:
+  patch_size: 8

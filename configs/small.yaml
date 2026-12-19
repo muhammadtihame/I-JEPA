@@ -1,0 +1,35 @@
+inherits: base.yaml
+
+project:
+  experiment_name: jepa-small
+
+data:
+  dataset: cifar10
+  download: true
+  image_size: 64
+  channels: 3
+  num_workers: 0
+
+model:
+  patch_size: 8
+  embed_dim: 256
+  depth: 6
+  num_heads: 8
+
+predictor:
+  embed_dim: 128
+  depth: 3
+  num_heads: 4
+  sequential_blocks: true
+
+masking:
+  num_target_blocks: 4
+  target_scale: [0.15, 0.20]
+  context_scale: [0.85, 1.0]
+  min_context_tokens: 8
+  min_target_tokens: 4
+
+training:
+  epochs: 100
+  batch_size: 16
+  gradient_accumulation_steps: 2

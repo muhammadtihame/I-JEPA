@@ -1,0 +1,26 @@
+inherits: tiny.yaml
+
+project:
+  experiment_name: mac-8gb-cifar10
+
+device:
+  accelerator: auto
+  precision: fp32
+
+data:
+  num_workers: 0
+  pin_memory: false
+
+model:
+  activation_checkpointing: false
+
+predictor:
+  sequential_blocks: true
+
+training:
+  batch_size: 8
+  gradient_accumulation_steps: 4
+
+evaluation:
+  collapse_num_samples: 64
+  feature_batch_size: 32

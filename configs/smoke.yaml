@@ -1,0 +1,57 @@
+inherits: base.yaml
+
+project:
+  experiment_name: smoke-offline
+  seed: 42
+  deterministic: true
+
+device:
+  accelerator: cpu
+  precision: fp32
+
+data:
+  dataset: synthetic
+  download: false
+  image_size: 32
+  channels: 3
+  num_workers: 0
+  synthetic_train_size: 16
+  synthetic_val_size: 8
+  synthetic_test_size: 12
+  synthetic_num_classes: 4
+
+model:
+  patch_size: 4
+  embed_dim: 64
+  depth: 2
+  num_heads: 4
+
+predictor:
+  embed_dim: 32
+  depth: 1
+  num_heads: 4
+  sequential_blocks: true
+
+masking:
+  num_target_blocks: 2
+  target_scale: [0.15, 0.20]
+  min_context_tokens: 8
+  min_target_tokens: 4
+
+training:
+  epochs: 2
+  batch_size: 2
+  gradient_accumulation_steps: 1
+  max_steps: 5
+  log_interval: 1
+  checkpoint_interval: 1
+
+scheduler:
+  warmup_epochs: 0.0
+
+evaluation:
+  knn_k: 3
+  collapse_num_samples: 8
+  linear_epochs: 3
+  linear_batch_size: 8
+  feature_batch_size: 8

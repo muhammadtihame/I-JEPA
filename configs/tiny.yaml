@@ -1,0 +1,37 @@
+inherits: base.yaml
+
+project:
+  experiment_name: cifar10-tiny
+
+data:
+  dataset: cifar10
+  download: true
+  image_size: 32
+  channels: 3
+  num_workers: 0
+
+model:
+  patch_size: 4
+  embed_dim: 128
+  depth: 4
+  num_heads: 4
+
+predictor:
+  embed_dim: 64
+  depth: 2
+  num_heads: 4
+  sequential_blocks: true
+
+masking:
+  num_target_blocks: 2
+  target_scale: [0.15, 0.20]
+  context_scale: [0.85, 1.0]
+  min_context_tokens: 8
+  min_target_tokens: 4
+
+training:
+  epochs: 20
+  batch_size: 8
+  gradient_accumulation_steps: 4
+  log_interval: 10
+  checkpoint_interval: 1

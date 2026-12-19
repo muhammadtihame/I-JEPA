@@ -1,0 +1,43 @@
+inherits: base.yaml
+
+project:
+  experiment_name: mac-8gb-low-memory
+
+device:
+  accelerator: auto
+  precision: fp32
+
+data:
+  dataset: cifar10
+  download: true
+  image_size: 32
+  num_workers: 0
+  pin_memory: false
+
+model:
+  patch_size: 4
+  embed_dim: 64
+  depth: 3
+  num_heads: 4
+  activation_checkpointing: true
+
+predictor:
+  embed_dim: 32
+  depth: 1
+  num_heads: 4
+  sequential_blocks: true
+
+masking:
+  num_target_blocks: 2
+  min_context_tokens: 8
+  min_target_tokens: 4
+
+training:
+  epochs: 20
+  batch_size: 2
+  gradient_accumulation_steps: 8
+  log_interval: 20
+
+evaluation:
+  collapse_num_samples: 32
+  feature_batch_size: 16

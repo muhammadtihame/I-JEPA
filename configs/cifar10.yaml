@@ -1,0 +1,4 @@
+inherits: tiny.yaml
+
+project:
+  experiment_name: cifar10-tiny

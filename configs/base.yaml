@@ -1,0 +1,141 @@
+project:
+  name: jepa-lite
+  experiment_name: baseline
+  seed: 42
+  output_dir: runs
+  deterministic: false
+
+device:
+  accelerator: auto
+  precision: fp32
+
+data:
+  dataset: cifar10
+  root: ./data
+  download: false
+  image_size: 32
+  channels: 3
+  num_workers: 0
+  pin_memory: false
+  validation_fraction: 0.1
+  train_subset: null
+  validation_subset: null
+  test_subset: null
+  synthetic_train_size: 64
+  synthetic_val_size: 16
+  synthetic_test_size: 32
+  synthetic_num_classes: 4
+  color_jitter: 0.0
+  horizontal_flip: true
+  crop_scale_min: 0.8
+  crop_scale_max: 1.0
+  normalize_mean: null
+  normalize_std: null
+
+model:
+  patch_size: 4
+  embed_dim: 128
+  depth: 4
+  num_heads: 4
+  mlp_ratio: 4.0
+  dropout: 0.0
+  attention_dropout: 0.0
+  drop_path: 0.0
+  positional_embedding: sincos
+  use_cls_token: false
+  pool: mean
+  activation_checkpointing: false
+  layer_norm_eps: 1.0e-6
+  qkv_bias: true
+
+predictor:
+  embed_dim: 64
+  depth: 2
+  num_heads: 4
+  mlp_ratio: 4.0
+  dropout: 0.0
+  attention_dropout: 0.0
+  drop_path: 0.0
+  sequential_blocks: true
+  qkv_bias: true
+  layer_norm_eps: 1.0e-6
+
+masking:
+  strategy: multiblock
+  num_target_blocks: 2
+  target_scale: [0.15, 0.20]
+  target_aspect_ratio: [0.75, 1.50]
+  context_scale: [0.85, 1.0]
+  context_aspect_ratio: [0.75, 1.50]
+  allow_target_overlap: true
+  min_context_tokens: 8
+  min_target_tokens: 4
+  max_attempts: 100
+  random_mask_ratio: 0.5
+
+training:
+  epochs: 20
+  batch_size: 8
+  gradient_accumulation_steps: 4
+  gradient_clip_norm: 1.0
+  log_interval: 10
+  checkpoint_interval: 1
+  keep_last_n_checkpoints: 2
+  max_steps: null
+  max_train_batches: null
+  max_val_batches: null
+  early_stopping_patience: null
+  validate_every_n_epochs: 1
+  save_plots: true
+  save_mask_visualizations: true
+
+optimizer:
+  name: adamw
+  learning_rate: 0.0003
+  weight_decay: 0.04
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+
+scheduler:
+  name: cosine
+  warmup_epochs: 2.0
+  min_learning_rate: 0.000001
+
+ema:
+  schedule: cosine
+  start: 0.996
+  end: 1.0
+
+loss:
+  name: smooth_l1
+  beta: 1.0
+  target_normalization: layer_norm
+  reduction_mode: block_mean
+
+regularization:
+  variance_weight: 0.0
+  covariance_weight: 0.0
+  variance_target: 1.0
+
+evaluation:
+  linear_probe: true
+  knn: true
+  knn_k: 20
+  knn_temperature: 0.07
+  collapse_diagnostics: true
+  collapse_num_samples: 64
+  collapse_variance_threshold: 0.001
+  collapse_effective_rank_ratio_threshold: 0.05
+  collapse_cosine_threshold: 0.95
+  linear_epochs: 20
+  linear_batch_size: 64
+  linear_lr: 0.01
+  linear_weight_decay: 0.0
+  feature_batch_size: 64
+  encoder_source: target
+
+logging:
+  csv: true
+  jsonl: true
+  tensorboard: false
+  wandb: false

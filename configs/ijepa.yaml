@@ -1,0 +1,36 @@
+inherits: base.yaml
+
+project:
+  experiment_name: ijepa-base-224
+
+data:
+  dataset: imagefolder
+  download: false
+  image_size: 224
+  channels: 3
+  num_workers: 2
+
+model:
+  patch_size: 16
+  embed_dim: 384
+  depth: 12
+  num_heads: 6
+
+predictor:
+  embed_dim: 192
+  depth: 6
+  num_heads: 6
+  sequential_blocks: false
+
+masking:
+  num_target_blocks: 4
+  target_scale: [0.15, 0.20]
+  target_aspect_ratio: [0.75, 1.50]
+  context_scale: [0.85, 1.0]
+  min_context_tokens: 16
+  min_target_tokens: 8
+
+training:
+  epochs: 100
+  batch_size: 32
+  gradient_accumulation_steps: 1
