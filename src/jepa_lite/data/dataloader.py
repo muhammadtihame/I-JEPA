@@ -25,7 +25,7 @@ class DataLoaders:
 
 def _seed_worker(worker_id: int) -> None:
     worker_seed = torch.initial_seed() % (2**32)
-    np.random.seed(worker_seed)
+    np.random.seed(worker_seed)  # noqa: NPY002
     random.seed(worker_seed)
 
 

@@ -49,7 +49,10 @@ def _make_pattern(
 
     img = torch.stack(
         [
-            (base * (0.6 + 0.35 * ((label + c) % 3) / 2.0) + 0.05 * torch.randn((image_size, image_size), generator=g)).clamp(0.0, 1.0)
+            (
+                base * (0.6 + 0.35 * ((label + c) % 3) / 2.0)
+                + 0.05 * torch.randn((image_size, image_size), generator=g)
+            ).clamp(0.0, 1.0)
             for c in range(channels)
         ],
         dim=0,

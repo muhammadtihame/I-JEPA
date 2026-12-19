@@ -127,7 +127,9 @@ class MultiBlockMaskGenerator:
                 f"min_context_tokens ({min_context_tokens}) + min_target_tokens "
                 f"({min_target_tokens}) > {total}"
             )
-        if not allow_target_overlap and (min_context_tokens + num_target_blocks * min_target_tokens > total):
+        if not allow_target_overlap and (
+            min_context_tokens + num_target_blocks * min_target_tokens > total
+        ):
             raise ValueError(
                 f"Impossible non-overlapping constraints for grid {grid_size} (N={total}): "
                 f"min_context_tokens ({min_context_tokens}) + "
@@ -171,7 +173,12 @@ class MultiBlockMaskGenerator:
                 block_found = False
                 for _sub in range(self.max_attempts):
                     th, tw = _sample_rect_size(
-                        gh, gw, self.target_scale, self.target_aspect_ratio, rng, self.min_target_tokens
+                        gh,
+                        gw,
+                        self.target_scale,
+                        self.target_aspect_ratio,
+                        rng,
+                        self.min_target_tokens,
                     )
                     if th * tw < self.min_target_tokens:
                         continue
@@ -297,7 +304,9 @@ class RandomMaskGenerator:
         for _ in range(batch_size):
             perm = all_indices.copy()
             rng.shuffle(perm)
-            total_needed = min(self.num_patches - self.min_context_tokens, per_block * self.num_target_blocks)
+            total_needed = min(
+                self.num_patches - self.min_context_tokens, per_block * self.num_target_blocks
+            )
             tgt_pool = perm[:total_needed]
             ctx = sorted(perm[total_needed:])
             blocks: list[list[int]] = []

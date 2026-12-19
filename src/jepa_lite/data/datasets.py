@@ -214,9 +214,7 @@ def build_datasets(config: DataConfig, seed: int = 42) -> DatasetSplits:
         train_aug = datasets.STL10(
             root=str(root), split="train+unlabeled", download=config.download, transform=train_tf
         )
-        train_det = datasets.STL10(
-            root=str(root), split="train", download=False, transform=eval_tf
-        )
+        train_det = datasets.STL10(root=str(root), split="train", download=False, transform=eval_tf)
         test_ds = datasets.STL10(
             root=str(root), split="test", download=config.download, transform=eval_tf
         )
@@ -228,7 +226,9 @@ def build_datasets(config: DataConfig, seed: int = 42) -> DatasetSplits:
         te_idx = _apply_subset(list(range(len(test_ds))), config.test_subset)
         return DatasetSplits(
             train=Subset(train_aug, tr_idx),
-            train_eval=Subset(train_det, _apply_subset(list(range(len(train_det))), config.train_subset)),
+            train_eval=Subset(
+                train_det, _apply_subset(list(range(len(train_det))), config.train_subset)
+            ),
             val=Subset(train_aug, va_idx),
             test=Subset(test_ds, te_idx),
             num_classes=10,
@@ -252,7 +252,11 @@ def build_datasets(config: DataConfig, seed: int = 42) -> DatasetSplits:
             val_ds = datasets.ImageFolder(str(val_dir), transform=eval_tf)
             tr_idx = _apply_subset(list(range(len(train_aug))), config.train_subset)
             va_idx = _apply_subset(list(range(len(val_ds))), config.validation_subset)
-            test_ds = datasets.ImageFolder(str(root / "test"), transform=eval_tf) if (root / "test").is_dir() else val_ds
+            test_ds = (
+                datasets.ImageFolder(str(root / "test"), transform=eval_tf)
+                if (root / "test").is_dir()
+                else val_ds
+            )
             te_idx = _apply_subset(list(range(len(test_ds))), config.test_subset)
             return DatasetSplits(
                 train=Subset(train_aug, tr_idx),
