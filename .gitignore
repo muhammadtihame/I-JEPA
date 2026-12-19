@@ -19,8 +19,8 @@ venv/
 env/
 
 # Datasets and training artifacts
-data/
-runs/
+/data/
+/runs/
 *.pt
 *.pth
 *.ckpt
