@@ -1,90 +1,36 @@
-# JEPA-Lite — Learning to Predict the World
+# JEPA-Lite
 
-*"Learn representations by predicting what cannot be seen."*
+Lightweight PyTorch implementation of an **image-based Joint Embedding Predictive Architecture (I-JEPA)** for self-supervised representation learning.
 
-An independent, lightweight, modular, and hardware-efficient PyTorch implementation of the **Joint Embedding Predictive Architecture (JEPA)** for self-supervised visual representation learning.
+The model masks rectangular target blocks out of an image, encodes only the visible context patches, and predicts the **latent embeddings** of the missing blocks produced by a frozen exponential moving average (EMA) target encoder. There is no pixel decoder, no contrastive negative bank, and no use of class labels during pretraining.
 
-> **Disclaimer:** JEPA-Lite is an independent educational and research-oriented framework inspired by Yann LeCun's JEPA research and I-JEPA. It is not affiliated with, endorsed by, or reproducing official results of Meta, FAIR, or any external research organization.
+> **Scope:** v0.1.0 implements **I-JEPA** (2D images). Video/temporal prediction (V-JEPA) is documented in [docs/roadmap.md](docs/roadmap.md) only and is not implemented yet. This is an independent project licensed under [Apache-2.0](LICENSE), with no affiliation to Meta, FAIR, or Yann LeCun.
 
-## What JEPA Is (and Is Not)
+![JEPA-Lite (I-JEPA) Architecture](docs/assets/architecture.png)
 
-- **What it is:** A non-generative, self-supervised architecture that encodes visible context patches and predicts the **latent representations** of masked target blocks produced by a slowly updated Exponential Moving Average (EMA) target encoder.
-- **What it is not:**
-  - Not a pixel-reconstruction autoencoder (no decoder predicting RGB pixels, unlike MAE).
-  - Not a contrastive method requiring negative pairs or heavy view-invariance augmentations.
-  - Not a generative image model.
-  - Not a supervised classifier — labels are strictly excluded from pretraining and used only for downstream evaluation (`linear probe`, `k-NN`).
+---
 
-## System Architecture
+## Install
 
-```mermaid
-flowchart TB
-    IMG["Input Image [B, C, H, W]"] --> TF["Shared Spatial Transform"]
-    TF --> CTX_PE["Patch Embedding (Non-Overlapping Conv2d)"]
-    TF --> TGT_PE["Patch Embedding (Full Image)"]
-
-    CTX_PE --> GATHER_C["Gather Visible Context Patches (Before Attention)"]
-    GATHER_C --> CTX_ENC["Context Encoder (ViT, Trainable)"]
-    CTX_ENC --> Z_C["Context Tokens z_C [B, Nc, D]"]
-
-    TGT_PE --> TGT_ENC["Target Encoder (ViT, EMA, No Gradients, Eval Mode)"]
-    TGT_ENC --> GATHER_T["Gather Target Blocks + Stop-Grad + Normalize"]
-    GATHER_T --> Z_T["Target Latents z_Tk [B, K, Nt, D]"]
-
-    Z_C --> PRED["Predictor Transformer (D → Dp → D)"]
-    MASK["Learned Mask Tokens + Target Pos Embeds"] --> PRED
-    PRED --> Z_HAT["Predicted Latents z_hat_Tk [B, K, Nt, D]"]
-
-    Z_HAT --> LOSS["Representation Loss (Smooth L1 / Cosine / MSE)"]
-    Z_T --> LOSS
-    LOSS --> OPT["Backprop: Context Encoder + Predictor Only"]
-    OPT --> EMA["EMA Update: phi ← m·phi + (1−m)·theta"]
-    EMA -.-> TGT_ENC
-```
-
-## Mathematical Formulation
-
-Given an image $x$, visible context indices $C$, and $K$ target patch blocks $\{T_k\}_{k=1}^K$ with $C \cap T_k = \emptyset$:
-
-$$z_C = f_\theta(x_C, P_C)$$
-
-$$z_{T_k} = \mathrm{stop\_grad}\big(\mathrm{norm}(\mathrm{gather}(f_\phi(x), T_k))\big)$$
-
-$$\hat{z}_{T_k} = g_\psi(z_C, P_C, P_{T_k})$$
-
-$$\mathcal{L} = \frac{1}{K} \sum_{k=1}^{K} D(\hat{z}_{T_k}, z_{T_k}), \qquad \phi_t = m_t \phi_{t-1} + (1 - m_t)\theta_t$$
-
-Default objective: Smooth L1 loss (`beta=1.0`) with parameter-free `layer_norm` target normalization and cosine EMA schedule (`0.996 → 1.0`). Cosine distance (`1 - cos`) and MSE are also supported.
-
-## Key Features
-
-- **Leakage-free Context Encoder:** Visible patch tokens are gathered *before* any self-attention layer. Verified by unit tests proving target pixel perturbations do not affect context or predicted embeddings.
-- **Stop-Grad EMA Target Encoder:** Permanently frozen from autograd, kept in `eval()` mode even when `model.train()` is called, excluded from optimizer parameter groups, updated strictly after real optimizer updates.
-- **Asymmetric Predictor:** Supports both sequential (low-memory) and vectorized target-block prediction with verified equivalence.
-- **Spatial Multi-Block Masking:** Configurable rectangular target and context blocks, non-square grids, bounded retries, strict context-target disjointness, validity masks, and a random-masking ablation baseline.
-- **Collapse Detection:** Tracks image-level and token-level mean variance, near-constant dimension fraction, pairwise cosine similarity, off-diagonal covariance norm, and SVD effective rank.
-- **Full Reproducibility & Checkpointing:** Atomic checkpoint saving (`latest.pt`, `best.pt`, periodic, `model_only.pt`), RNG state capture (Python/NumPy/PyTorch/mask/DataLoader), epoch-boundary resuming.
-- **Downstream Evaluation:** Frozen linear probe (val-tuned hyperparameters), chunked cosine k-NN, random-initialization baseline, nearest-neighbor retrieval, and confusion matrices.
-- **Hardware Portable:** Automatic CUDA → MPS → CPU selection with explicit Apple Silicon 8 GB configs.
-
-## Installation
-
-### macOS / Linux
+Requires Python 3.10+ (3.12 recommended on Apple Silicon) and PyTorch 2.1+.
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -e .
 ```
 
-Full development, evaluation, dashboard, and notebook extras:
+Optional extras:
 
 ```bash
-pip install -e ".[dev,eval,dashboard,notebooks]"
+pip install -e ".[eval]"       # scikit-learn, scipy
+pip install -e ".[dashboard]"  # streamlit, pandas
+pip install -e ".[dev]"        # pytest, pytest-cov, ruff, mypy, build, pre-commit
+pip install -e ".[notebooks]"  # jupyter, ipykernel
 ```
 
-### Windows (PowerShell)
+Windows PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -96,46 +42,114 @@ pip install -e ".[dev,eval]"
 ## Quickstart
 
 ```bash
-# 1. Inspect hardware & compatibility
+# Check Python, PyTorch, available accelerators (CUDA -> MPS -> CPU), and fwd/bwd compatibility
 jepa-lite doctor
 
-# 2. Inspect model parameters & static memory
+# Print exact parameter counts, patch grid, and static memory estimates
 jepa-lite inspect --config configs/tiny.yaml
 
-# 3. Run offline synthetic smoke test (no network required)
+# Run the offline synthetic smoke test (no network required)
 jepa-lite smoke --device cpu
+```
 
-# 4. Train on a real CIFAR-10 subset
+Train on a CIFAR-10 subset, evaluate with frozen linear probe + k-NN + random baseline, and project embeddings with PCA:
+
+```bash
 jepa-lite train \
   --config configs/tiny.yaml \
   --set training.epochs=1 \
   --set data.train_subset=1024 \
   --set data.validation_subset=256
 
-# 5. Evaluate checkpoint (linear probe + k-NN + collapse diagnostics)
 jepa-lite evaluate \
   --checkpoint runs/cifar10-tiny/checkpoints/latest.pt \
-  --method all
+  --method all \
+  --include-baseline
 
-# 6. Visualize embeddings (PCA) and masks
 jepa-lite visualize-embeddings \
   --checkpoint runs/cifar10-tiny/checkpoints/latest.pt \
   --method pca
-
-jepa-lite visualize-masks --config configs/tiny.yaml
 ```
 
-## Apple Silicon (8 GB Unified Memory)
+Resume training from an epoch-boundary checkpoint:
 
-Use the dedicated memory-conscious configurations:
+```bash
+jepa-lite train \
+  --config configs/tiny.yaml \
+  --resume runs/cifar10-tiny/checkpoints/latest.pt
+```
+
+Apple Silicon (8 GB unified memory):
 
 ```bash
 jepa-lite train --config configs/mac_8gb.yaml --device mps
-# Or lower-memory fallback:
+# Lower-memory / CPU fallback (activation checkpointing, batch_size=2, accum=8):
 jepa-lite train --config configs/mac_8gb_low_memory.yaml --device cpu
 ```
 
-See [docs/apple_silicon.md](docs/apple_silicon.md) for troubleshooting MPS operators and memory pressure.
+## Masking & Latent Prediction
+
+### Multi-Block Spatial Masking
+
+Default masking samples `K` rectangular target blocks and a larger context rectangle on the patch grid, then subtracts all target indices from the context (`C ∩ T_k = ∅`). Variable-length batches use explicit boolean validity masks so padding never enters self-attention or the loss.
+
+![Multi-block masking example on an 8x8 patch grid](docs/assets/sample_mask.png)
+
+A random patch masking baseline (`--set masking.strategy=random`) is included for ablation comparisons.
+
+### Latent-Space Prediction
+
+The predictor receives projected visible context tokens, their original 2D positions, learned mask tokens, and target positions. It outputs vectors in the target encoder's embedding space — not RGB pixels. Below is actual output from a 5-step MPS smoke run (`jepa-lite predict --checkpoint runs/mps_check/smoke-offline/checkpoints/latest.pt --image examples/images/sample.png`), illustrating early un-converged training (`mean cosine = 0.158`):
+
+![Predicted vs stop-grad target latent embeddings](docs/assets/prediction_comparison.png)
+
+## Measured Performance (Apple M1, 8 GB)
+
+Measured directly with `jepa-lite benchmark --config configs/tiny.yaml --warmup 2 --iterations 5` (macOS 27.0.1 arm64, Python 3.12.16, PyTorch 2.16.0, `batch_size=8`, FP32, `1,715,968` total / `916,352` trainable / `799,616` frozen target params):
+
+![Apple M1 CPU vs MPS benchmark](docs/assets/benchmark_m1.png)
+
+| Device | Forward | Backward | Optimizer | Total Step | Throughput | Process Max RSS | MPS Alloc |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU (`arm64`) | 12.88 ms | 14.70 ms | 5.60 ms | 33.18 ms | 241.13 img/s | 376.89 MiB | — |
+| MPS (`Apple M1`) | 19.12 ms | 11.25 ms | 3.97 ms | 34.33 ms | 233.01 img/s | 531.58 MiB | 17.66 MiB |
+
+Static estimates for `configs/tiny.yaml` (`jepa-lite inspect`): `6.624 MiB` parameters + `6.991 MiB` AdamW moments. CUDA has not been benchmarked (unavailable on this host). Real CIFAR-10 accuracy is **not yet measured** because the upstream mirror throttled to ~16–38 kB/s during validation.
+
+## How It Works
+
+Given image $x \in \mathbb{R}^{B \times C \times H \times W}$, visible context patch indices $C$, and $K$ target blocks $\{T_k\}_{k=1}^K$ with $C \cap T_k = \emptyset$:
+
+$$z_C = f_\theta(x_C, P_C)$$
+
+$$z_{T_k} = \mathrm{stop\_grad}\big(\mathrm{norm}(\mathrm{gather}(f_\phi(x), T_k))\big)$$
+
+$$\hat{z}_{T_k} = g_\psi(z_C, P_C, P_{T_k})$$
+
+$$\mathcal{L} = \frac{1}{K}\sum_{k=1}^{K} D(\hat{z}_{T_k}, z_{T_k}), \qquad \phi_t = m_t \phi_{t-1} + (1 - m_t)\theta_t$$
+
+| Tensor | Shape | Notes |
+| --- | --- | --- |
+| Input images | `[B, C, H, W]` | Single shared spatial transform across both branches |
+| Full patch tokens | `[B, N, D]` | `N = (H / P) * (W / P)`, non-overlapping `Conv2d` |
+| Context indices / embeddings | `[B, Nc]` / `[B, Nc, D]` | Gathered *before* Transformer self-attention |
+| Target indices | `[B, K, Nt]` | Padded with `target_valid_mask` when sizes vary |
+| Predicted / target latents | `[B, K, Nt, D]` | Equal weight per block (`block_mean`) or per valid token (`token_mean`) |
+
+Defaults: `smooth_l1` (`beta=1.0`), parameter-free `layer_norm` target normalization, cosine EMA schedule (`0.996 → 1.0`), AdamW with weight decay excluded from biases, norms, positional embeddings, and mask/CLS tokens. `cosine` (`1 - cos`) and `mse` losses, `l2`/`none` target normalization, and optional VICReg-inspired variance/covariance regularizers (disabled by default) are configurable.
+
+## Model Configurations
+
+| Config | Image / Patch | Encoder (`D`, depth, heads) | Predictor (`Dp`, depth, heads) | Batch × Accum | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| `configs/smoke.yaml` | `32 / 4` | `64`, 2L, 4H | `32`, 1L, 4H | `2 × 1` | Offline CI & synthetic smoke test |
+| `configs/tiny.yaml` | `32 / 4` | `128`, 4L, 4H | `64`, 2L, 4H | `8 × 4` | CIFAR-10 / small local runs |
+| `configs/mac_8gb.yaml` | `32 / 4` | `128`, 4L, 4H | `64`, 2L, 4H | `8 × 4` | Apple Silicon 8 GB target |
+| `configs/mac_8gb_low_memory.yaml` | `32 / 4` | `64`, 3L, 4H | `32`, 1L, 4H | `2 × 8` | Low-memory fallback (ckpt on) |
+| `configs/small.yaml` | `64 / 8` | `256`, 6L, 8H | `128`, 3L, 4H | `16 × 2` | Mid-size local research |
+| `configs/ijepa.yaml` | `224 / 16` | `384`, 12L, 6H | `192`, 6L, 6H | `32 × 1` | Larger GPU training |
+
+All configs inherit from `configs/base.yaml`, reject unknown keys, validate cross-field constraints (patch divisibility, head dimensions, masking feasibility), and accept `--set section.key=value` overrides. Additional presets: `cifar10.yaml`, `cifar100.yaml`, `custom.yaml` (unlabeled image directory).
 
 ## Python API
 
@@ -144,9 +158,8 @@ import torch
 from jepa_lite import JEPAModel, load_config
 from jepa_lite.data.masking import MultiBlockMaskGenerator
 
-config = load_config("configs/tiny.yaml")
-model = JEPAModel.from_config(config)
-model.eval()
+cfg = load_config("configs/tiny.yaml")
+model = JEPAModel.from_config(cfg).eval()
 
 images = torch.randn(2, 3, 32, 32)
 with torch.no_grad():
@@ -161,56 +174,101 @@ with torch.no_grad():
         target_indices=masks.target_indices,
         context_valid_mask=masks.context_valid_mask,
         target_valid_mask=masks.target_valid_mask,
-    )
+    )  # [2, 2, Nt, 128] — does not run target_encoder
 ```
 
-## CLI Reference
+Load a saved checkpoint:
 
-| Command | Purpose |
+```python
+model = JEPAModel.from_checkpoint("runs/cifar10-tiny/checkpoints/latest.pt", device="cpu").eval()
+```
+
+## CLI Commands
+
+| Command | Description |
 | --- | --- |
-| `jepa-lite doctor` | Probe Python, PyTorch, hardware, precision, and forward/backward compatibility |
-| `jepa-lite inspect --config <cfg>` | Report parameter counts, patch grid, and static memory estimates |
-| `jepa-lite smoke --device cpu` | Run offline synthetic smoke training |
-| `jepa-lite prepare-data --dataset cifar10` | Download and verify dataset splits |
-| `jepa-lite train --config <cfg> [--set k=v] [--resume ckpt]` | Self-supervised JEPA pretraining |
-| `jepa-lite evaluate --checkpoint <ckpt> --method all` | Linear probe, k-NN, diagnostics, optional baseline |
-| `jepa-lite visualize-masks --config <cfg>` | Render multi-block masking panels |
-| `jepa-lite visualize-embeddings --checkpoint <ckpt> --method pca` | Render 2D PCA / t-SNE embedding projection |
-| `jepa-lite extract --checkpoint <ckpt> --input <path> --output out.npy` | Export image embeddings |
-| `jepa-lite predict --checkpoint <ckpt> --image <img>` | Predict target-region latent tensors |
+| `jepa-lite doctor [--device auto]` | Check Python/PyTorch/OS, devices, precisions, and fwd/bwd pass |
+| `jepa-lite inspect --config <cfg>` | Report parameter counts, grid size, and static memory estimates |
+| `jepa-lite smoke --device cpu` | Run offline synthetic smoke training (5 optimizer steps) |
+| `jepa-lite prepare-data --dataset cifar10 --root ./data` | Download and verify dataset splits |
+| `jepa-lite train --config <cfg> [--device d] [--resume ckpt] [--set k=v]` | Self-supervised pretraining |
+| `jepa-lite evaluate --checkpoint <ckpt> --method linear\|knn\|diagnostics\|all [--include-baseline]` | Frozen linear probe, chunked cosine k-NN, collapse stats, random baseline |
+| `jepa-lite visualize-masks --config <cfg> [--num-samples 2]` | Render 5-panel masking images |
+| `jepa-lite visualize-embeddings --checkpoint <ckpt> --method pca\|tsne` | Project frozen embeddings to 2D |
+| `jepa-lite extract --checkpoint <ckpt> --input <path> --output out.npy` | Export image embeddings to NumPy |
+| `jepa-lite predict --checkpoint <ckpt> --image <img> [--output-plot p.png]` | Predict target-region latent vectors |
 | `jepa-lite report --run <dir>` | Print JSON summary and evaluation results |
-| `jepa-lite benchmark --config <cfg>` | Synchronized forward/backward/step latency benchmark |
-| `jepa-lite experiment --suite experiments/ablation.yaml` | Run multi-config/multi-seed ablation suite |
-| `jepa-lite dashboard --run <dir>` | Launch optional local Streamlit research dashboard |
+| `jepa-lite benchmark --config <cfg> [--device d]` | Synchronized forward/backward/step timing & throughput |
+| `jepa-lite experiment --suite experiments/ablation.yaml` | Multi-config, multi-seed suite runner with CSV/JSON aggregation |
+| `jepa-lite dashboard --run <dir>` | Optional Streamlit UI over recorded run outputs |
+
+## Guarantees & Testing
+
+Run the full quality gate locally:
+
+```bash
+ruff check .
+ruff format --check .
+mypy src/jepa_lite
+pytest -q
+pytest --cov=jepa_lite --cov-report=term-missing
+python -m build
+```
+
+What the test suite (`tests/`, 44 tests) specifically verifies:
+- **Zero target leakage (`test_no_leakage.py`):** Perturbing hidden target pixels leaves both `context_embeddings` and `predicted_embeddings` unchanged (`atol=1e-6`) while changing `target_embeddings`.
+- **Gradient isolation (`test_gradient_flow.py`):** Context encoder and predictor receive gradients; `target_encoder` stays in `eval()` mode, is absent from optimizer parameter groups, has `requires_grad=False`, and receives `grad=None`.
+- **EMA math & scheduling (`test_ema.py`):** Exact numeric check (`2.0`/`4.0` at `m=0.9` → `2.2`), boundary momenta `0.0`/`1.0`, cosine/constant schedules, name/shape mismatch errors.
+- **Masking (`test_masking.py`):** Bounds, minimum token counts, strict context-target disjointness, non-square grids, determinism, impossible-config rejection.
+- **Padding invariance (`test_predictor.py`, `test_losses.py`):** Padded tokens do not alter valid predictor outputs or contribute to loss.
+- **Sequential vs. vectorized predictor (`test_predictor.py`):** Matches within `atol=1e-5` in eval mode.
+- **Loss & accumulation (`test_training.py`):** Fixed-batch optimization lowers loss; EMA advances only after real optimizer updates.
+- **Checkpoints & resume (`test_checkpoint.py`, `test_resume.py`):** Roundtrip output equivalence, format-version checks, model-only export, epoch-boundary resume.
+- **Evaluation & collapse (`test_evaluation.py`, `test_collapse.py`):** Linear probe does not mutate encoder weights; k-NN separates clusters with `exclude_self=True`; effective rank and variance distinguish constant, low-rank, and diverse embeddings.
+
+## Run Output Layout
+
+```text
+runs/<experiment_name>/
+├── config.yaml          # Resolved config snapshot
+├── environment.json     # OS, Python, PyTorch, device, memory, git commit
+├── metrics.csv          # Tabular metrics
+├── metrics.jsonl        # Append-only structured metrics
+├── summary.json         # Final run summary and collapse warnings
+├── checkpoints/         # latest.pt, best.pt, epoch_XXXX.pt, model_only.pt
+├── plots/               # training_loss, validation_loss, lr, ema, variance, erank
+├── masks/               # sample_mask.png
+├── embeddings/          # embeddings_pca.png
+└── evaluation/          # results.json, results.csv, confusion_matrix.png
+```
+
+Note on checkpoint safety: full training checkpoints include pickled Python/NumPy/optimizer RNG state and are loaded with `weights_only=False`. Load training checkpoints only from trusted sources; use `model_only.pt` when sharing weights.
+
+## Limitations
+
+- Decreasing prediction loss alone does not prove useful representations; inspect variance, pairwise cosine similarity, effective rank, and linear probe / k-NN against the random-init baseline.
+- Stop-grad, EMA, asymmetric predictor, and target normalization reduce collapse risk empirically but do not guarantee collapse cannot occur.
+- Checkpoint resuming is exact at epoch boundaries only (not mid-epoch sampler/accumulation state).
+- Running `deterministic: true` on MPS warns on `index_put_with_accumulate_mps` (runs with `warn_only=True`).
 
 ## Documentation
 
-- [Architecture Guide](docs/architecture.md)
-- [Mathematical Specification](docs/mathematics.md)
-- [Installation Guide](docs/installation.md)
-- [Training Guide](docs/training.md)
-- [Evaluation Guide](docs/evaluation.md)
-- [Masking Strategy](docs/masking.md)
-- [Apple Silicon Guide](docs/apple_silicon.md)
-- [Reproducibility](docs/reproducibility.md)
-- [Experiments & Ablations](docs/experiments.md)
-- [Research Notes & Bibliography](docs/research_notes.md)
-- [Troubleshooting](docs/troubleshooting.md)
-- [Limitations](docs/limitations.md)
-- [Research Roadmap](docs/roadmap.md)
-- [Model Card](MODEL_CARD.md)
+- [Architecture](docs/architecture.md) · [Mathematics](docs/mathematics.md) · [Masking](docs/masking.md)
+- [Installation](docs/installation.md) · [Training](docs/training.md) · [Evaluation](docs/evaluation.md)
+- [Apple Silicon (8 GB)](docs/apple_silicon.md) · [Reproducibility](docs/reproducibility.md) · [Experiments](docs/experiments.md)
+- [Research Grounding & Provenance](RESEARCH.md) · [Model Card](MODEL_CARD.md) · [Limitations](docs/limitations.md) · [Troubleshooting](docs/troubleshooting.md) · [Roadmap](docs/roadmap.md)
 
-## Research References
+## References
 
 1. LeCun, Y. (2022). *A Path Towards Autonomous Machine Intelligence*. OpenReview. https://openreview.net/forum?id=BZ5a1r-kVsf
-2. Assran, M., Duval, Q., Misra, I., Bojanowski, P., Vincent, P., Rabbat, M., LeCun, Y., & Ballas, N. (2023). *Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture* (I-JEPA). CVPR 2023 / arXiv:2301.08243. https://arxiv.org/abs/2301.08243
-3. Dosovitskiy, A., et al. (2020). *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale* (ViT). arXiv:2010.11929. https://arxiv.org/abs/2010.11929
-4. Grill, J.-B., et al. (2020). *Bootstrap Your Own Latent: A New Approach to Self-Supervised Learning* (BYOL). arXiv:2006.07733. https://arxiv.org/abs/2006.07733
-5. Caron, M., et al. (2021). *Emerging Properties in Self-Supervised Vision Transformers* (DINO). arXiv:2104.14294. https://arxiv.org/abs/2104.14294
-6. Bardes, A., Ponce, J., & LeCun, Y. (2021). *VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning*. arXiv:2105.04906. https://arxiv.org/abs/2105.04906
-7. He, K., et al. (2021). *Masked Autoencoders Are Scalable Vision Learners* (MAE). arXiv:2111.06377. https://arxiv.org/abs/2111.06377
-8. Bardes, A., et al. (2024). *Revisiting Feature Prediction for Learning Visual Representations from Video* (V-JEPA). arXiv:2404.08471. https://arxiv.org/abs/2404.08471
+2. Assran, M., Duval, Q., Misra, I., Bojanowski, P., Vincent, P., Rabbat, M., LeCun, Y., & Ballas, N. (2023). *Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture* (I-JEPA). CVPR 2023 / [arXiv:2301.08243](https://arxiv.org/abs/2301.08243).
+3. Dosovitskiy, A., et al. (2020). *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale* (ViT). [arXiv:2010.11929](https://arxiv.org/abs/2010.11929).
+4. Grill, J.-B., et al. (2020). *Bootstrap Your Own Latent: A New Approach to Self-Supervised Learning* (BYOL). [arXiv:2006.07733](https://arxiv.org/abs/2006.07733).
+5. Caron, M., et al. (2021). *Emerging Properties in Self-Supervised Vision Transformers* (DINO). [arXiv:2104.14294](https://arxiv.org/abs/2104.14294).
+6. Bardes, A., Ponce, J., & LeCun, Y. (2021). *VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning*. [arXiv:2105.04906](https://arxiv.org/abs/2105.04906).
+7. He, K., et al. (2021). *Masked Autoencoders Are Scalable Vision Learners* (MAE). [arXiv:2111.06377](https://arxiv.org/abs/2111.06377).
+8. Bardes, A., Garrido, Q., Ponce, J., Chen, X., Rabbat, M., LeCun, Y., Assran, M., & Ballas, N. (2024). *Revisiting Feature Prediction for Learning Visual Representations from Video* (V-JEPA). [arXiv:2404.08471](https://arxiv.org/abs/2404.08471).
 
 ## License & Citation
 
-Released under the [Apache-2.0 License](LICENSE). See [CITATION.cff](CITATION.cff) for citation metadata and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+Licensed under the [Apache License, Version 2.0](LICENSE). See [CITATION.cff](CITATION.cff) and [CONTRIBUTING.md](CONTRIBUTING.md).

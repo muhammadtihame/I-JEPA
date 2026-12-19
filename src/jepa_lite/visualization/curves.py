@@ -37,11 +37,20 @@ def _plot_series(
 ) -> Path | None:
     xs: list[float] = []
     ys: list[float] = []
+    seen_steps: dict[float, int] = {}
     for row in rows:
         if metric_key in row and row[metric_key] is not None:
-            x = row.get("step", row.get("epoch", len(xs)))
-            xs.append(float(x))
-            ys.append(float(row[metric_key]))
+            # Skip epoch-level val summary rows when plotting step-level train metrics
+            if metric_key.startswith("train_") and "val_loss" in row:
+                continue
+            x = float(row.get("step", row.get("epoch", len(xs))))
+            val = float(row[metric_key])
+            if x in seen_steps:
+                ys[seen_steps[x]] = val
+            else:
+                seen_steps[x] = len(xs)
+                xs.append(x)
+                ys.append(val)
     if not xs:
         return None
 
