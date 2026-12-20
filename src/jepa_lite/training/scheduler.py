@@ -34,17 +34,18 @@ class LRScheduler:
         self.warmup_steps = int(warmup_steps)
         self.total_steps = int(total_steps)
         self._last_lr = self.base_lr
+        self.lr_scale = 1.0
 
     def get_lr(self, step: int) -> float:
         """Compute learning rate for 0-based optimizer step ``step``."""
         if self.warmup_steps > 0 and step < self.warmup_steps:
-            return self.base_lr * float(step + 1) / float(self.warmup_steps)
+            return self.lr_scale * self.base_lr * float(step + 1) / float(self.warmup_steps)
         if self.name == "constant":
-            return self.base_lr
+            return self.lr_scale * self.base_lr
         decay_steps = max(1, self.total_steps - self.warmup_steps)
         progress = min(max(step - self.warmup_steps, 0), decay_steps) / float(decay_steps)
-        return self.min_lr + 0.5 * (self.base_lr - self.min_lr) * (
-            1.0 + math.cos(math.pi * progress)
+        return self.lr_scale * (
+            self.min_lr + 0.5 * (self.base_lr - self.min_lr) * (1.0 + math.cos(math.pi * progress))
         )
 
     def step(self, step: int) -> float:
@@ -67,6 +68,7 @@ class LRScheduler:
             "warmup_steps": self.warmup_steps,
             "total_steps": self.total_steps,
             "last_lr": self._last_lr,
+            "lr_scale": self.lr_scale,
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
@@ -76,3 +78,4 @@ class LRScheduler:
         self.warmup_steps = int(state["warmup_steps"])
         self.total_steps = int(state["total_steps"])
         self._last_lr = float(state["last_lr"])
+        self.lr_scale = float(state.get("lr_scale", 1.0))

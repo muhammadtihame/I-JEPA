@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jepa-lite"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "A lightweight, modular and hardware-efficient implementation of Joint Embedding Predictive Architecture (JEPA) for self-supervised representation learning."
 readme = "README.md"
 license = "Apache-2.0"
@@ -48,6 +48,9 @@ eval = [
     "scikit-learn>=1.3",
     "scipy>=1.10",
 ]
+export = [
+    "safetensors>=0.4",
+]
 dashboard = [
     "streamlit>=1.30",
     "pandas>=2.0",
@@ -72,9 +75,9 @@ all = [
 jepa-lite = "jepa_lite.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/MAEBR/jepa-lite"
-Repository = "https://github.com/MAEBR/jepa-lite"
-Issues = "https://github.com/MAEBR/jepa-lite/issues"
+Homepage = "https://github.com/muhammadtihame/I-JEPA"
+Repository = "https://github.com/muhammadtihame/I-JEPA"
+Issues = "https://github.com/muhammadtihame/I-JEPA/issues"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

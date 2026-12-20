@@ -2,6 +2,18 @@
 
 All notable changes to JEPA-Lite are documented here.
 
+## [0.2.0] - Unreleased
+
+### Added
+- `jepa-lite audit`: invariant audit certificate (zero target leakage, gradient isolation, exact EMA, padding invariance, mask disjointness, determinism, checkpoint SHA-256/config-hash integrity, collapse snapshot) as JSON with non-zero exit on failure.
+- Collapse-Aware Adaptive Controller (CAAC): rolling variance/effective-rank/cosine monitoring, hysteresis risk levels, bounded adaptation of variance/covariance regularization weights and EMA offset, intervention logging (`controller_interventions.jsonl`); disabled by default (`controller.enabled`), with `configs/caac.yaml` and collapse-prone `configs/stress.yaml`.
+- `jepa-lite plan`: hardware-budget autoconfiguration (RAM/time budget -> preset, micro-batch, accumulation, precision) with optional measured verification.
+- `jepa-lite export`: safe model-only export (safetensors when installed) with SHA-256 manifest and JSON config.
+- NaN/Inf guard: incident log (`incidents.jsonl`), rollback to last epoch checkpoint, LR-scale reduction, configurable incident budget.
+
+### Fixed
+- Project URLs in `pyproject.toml` now point to github.com/muhammadtihame/I-JEPA.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

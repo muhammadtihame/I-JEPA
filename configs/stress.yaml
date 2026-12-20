@@ -1,0 +1,26 @@
+# Collapse-prone stress recipe: no target normalization, high LR,
+# random masking at high ratio, small micro-batch. Used to test whether
+# static JEPA collapses silently and whether CAAC prevents/recovers it.
+# Controller is OFF here by default; enable with --set controller.enabled=true
+# for the CAAC stress condition (identical budget otherwise).
+inherits: tiny.yaml
+
+project:
+  experiment_name: cifar10-tiny-stress
+
+masking:
+  strategy: random
+  random_mask_ratio: 0.75
+
+training:
+  batch_size: 4
+  gradient_accumulation_steps: 8
+
+optimizer:
+  learning_rate: 0.003
+
+loss:
+  target_normalization: none
+
+controller:
+  enabled: false

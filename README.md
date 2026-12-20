@@ -4,7 +4,7 @@ Lightweight PyTorch implementation of an **image-based Joint Embedding Predictiv
 
 The model masks rectangular target blocks out of an image, encodes only the visible context patches, and predicts the **latent embeddings** of the missing blocks produced by a frozen exponential moving average (EMA) target encoder. There is no pixel decoder, no contrastive negative bank, and no use of class labels during pretraining.
 
-> **Scope:** v0.1.0 implements **I-JEPA** (2D images). Video/temporal prediction (V-JEPA) is documented in [docs/roadmap.md](docs/roadmap.md) only and is not implemented yet. This is an independent project licensed under [Apache-2.0](LICENSE), with no affiliation to Meta, FAIR, or Yann LeCun.
+> **Scope:** v0.2 (in development) adds verified invariants, collapse-aware adaptive training, and hardware-budget planning on top of the v0.1 I-JEPA implementation (2D images). **I-JEPA** (2D images). Video/temporal prediction (V-JEPA) is documented in [docs/roadmap.md](docs/roadmap.md) only and is not implemented yet. This is an independent project licensed under [Apache-2.0](LICENSE), with no affiliation to Meta, FAIR, or Yann LeCun.
 
 ![JEPA-Lite (I-JEPA) Architecture](docs/assets/architecture.png)
 
@@ -28,6 +28,7 @@ pip install -e ".[eval]"       # scikit-learn, scipy
 pip install -e ".[dashboard]"  # streamlit, pandas
 pip install -e ".[dev]"        # pytest, pytest-cov, ruff, mypy, build, pre-commit
 pip install -e ".[notebooks]"  # jupyter, ipykernel
+pip install -e ".[export]"     # safetensors safe model export
 ```
 
 Windows PowerShell:
@@ -201,6 +202,9 @@ model = JEPAModel.from_checkpoint("runs/cifar10-tiny/checkpoints/latest.pt", dev
 | `jepa-lite benchmark --config <cfg> [--device d]` | Synchronized forward/backward/step timing & throughput |
 | `jepa-lite experiment --suite experiments/ablation.yaml` | Multi-config, multi-seed suite runner with CSV/JSON aggregation |
 | `jepa-lite dashboard --run <dir>` | Optional Streamlit UI over recorded run outputs |
+| `jepa-lite audit --config <cfg> [--checkpoint <ckpt>] [--output cert.json]` | Invariant audit certificate (leakage, gradient isolation, EMA, padding, masks, determinism, checkpoint integrity); non-zero exit on failure |
+| `jepa-lite plan --config <cfg> --ram-gb 8 [--verify]` | Hardware-budget autoconfiguration with predicted epoch time/memory |
+| `jepa-lite export --checkpoint <ckpt> --output-dir <dir>` | Safe model-only export (safetensors if installed) + SHA-256 manifest |
 
 ## Guarantees & Testing
 
@@ -215,7 +219,7 @@ pytest --cov=jepa_lite --cov-report=term-missing
 python -m build
 ```
 
-What the test suite (`tests/`, 44 tests) specifically verifies:
+What the test suite (`tests/`, 54 tests) specifically verifies:
 - **Zero target leakage (`test_no_leakage.py`):** Perturbing hidden target pixels leaves both `context_embeddings` and `predicted_embeddings` unchanged (`atol=1e-6`) while changing `target_embeddings`.
 - **Gradient isolation (`test_gradient_flow.py`):** Context encoder and predictor receive gradients; `target_encoder` stays in `eval()` mode, is absent from optimizer parameter groups, has `requires_grad=False`, and receives `grad=None`.
 - **EMA math & scheduling (`test_ema.py`):** Exact numeric check (`2.0`/`4.0` at `m=0.9` → `2.2`), boundary momenta `0.0`/`1.0`, cosine/constant schedules, name/shape mismatch errors.
@@ -243,6 +247,25 @@ runs/<experiment_name>/
 ```
 
 Note on checkpoint safety: full training checkpoints include pickled Python/NumPy/optimizer RNG state and are loaded with `weights_only=False`. Load training checkpoints only from trusted sources; use `model_only.pt` when sharing weights.
+
+## v0.2: Verified, Collapse-Aware Tiny JEPA
+
+- **Audit certificate** — `jepa-lite audit --config configs/tiny.yaml` emits a JSON certificate proving zero target leakage, gradient isolation, exact EMA arithmetic/schedule, padding invariance, mask disjointness across seeds/grids, determinism, and checkpoint SHA-256/config-hash integrity, plus a collapse-diagnostics snapshot. Exit code is non-zero on any failure.
+- **Collapse-Aware Adaptive Controller (CAAC)** — opt-in closed-loop training (`configs/caac.yaml`, or `--set controller.enabled=true`): rolling variance / effective-rank / pairwise-cosine monitoring, hysteresis risk levels (normal/watch/intervene), bounded adaptation of variance/covariance regularization weights and EMA offset, and an intervention log (`controller_interventions.jsonl`) recording when it fired and why. `configs/stress.yaml` is a deliberately collapse-prone recipe (no target normalization, high LR, random masking) for testing static vs adaptive training under identical budgets.
+- **Hardware planner** — `jepa-lite plan --config configs/tiny.yaml --ram-gb 8 --verify` recommends preset/micro-batch/accumulation/precision for a RAM (and optional time) budget and verifies predictions against a measured benchmark.
+- **Hardening** — NaN/Inf guard with incident log, rollback to the last epoch checkpoint and LR reduction; safe model-only export with SHA-256 manifest (`jepa-lite export`).
+
+Measured CIFAR-10 results (preliminary, 2026-12-20, 4-core CPU VM; full ledger accompanies the v0.2 release):
+
+| Run | Budget | Linear probe | k-NN |
+| --- | --- | ---: | ---: |
+| Tiny baseline (v0.1, seed 42) | 45k split x 4 epochs | 42.79% (random init 32.15%) | 37.47% (30.13%) |
+| Stress static (2 seeds) | 5k subset x 4 epochs | 29.26% | 26.02% |
+| Stress + fixed VICReg reg | identical | **45.01%** | **37.90%** |
+| Stress + CAAC (default thresholds) | identical | 29.26% (0 interventions - negative result) | 26.02% |
+| Stress + CAAC (calibrated, exploratory) | identical | 36.31% | 30.73% |
+
+Headline finding: at tiny scale and short training, always-on variance/covariance regularization dominates (+15.7 pts under stress); the adaptive controller only helps once its risk thresholds are calibrated to actually fire, and even then trails fixed regularization. Reported as measured, including the negative default-threshold result. I-JEPA itself is due to Assran et al. (2023); JEPA-Lite's contribution is verification, collapse-aware adaptation, hardware-budget planning, and robustness evidence at tiny scale. See [RESEARCH.md](RESEARCH.md) for provenance and an honest comparison with related implementations.
 
 ## Limitations
 

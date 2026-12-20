@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,7 @@ def save_checkpoint(
     scaler: torch.amp.GradScaler | None = None,
     mask_generator: Any = None,
     dataloader_generator: torch.Generator | None = None,
+    controller: Any = None,
 ) -> Path:
     """Save a complete resumable training checkpoint atomically."""
     payload: dict[str, Any] = {
@@ -59,6 +62,8 @@ def save_checkpoint(
         "dataloader_rng_state": (
             dataloader_generator.get_state().cpu() if dataloader_generator is not None else None
         ),
+        "controller_state": controller.state_dict() if controller is not None else None,
+        "config_sha256": config_hash(config),
     }
     return _atomic_save(payload, Path(path))
 
@@ -146,3 +151,126 @@ def prune_old_checkpoints(checkpoint_dir: Path, keep_last_n: int) -> None:
     while len(epoch_ckpts) > keep_last_n:
         oldest = epoch_ckpts.pop(0)
         oldest.unlink(missing_ok=True)
+
+
+# --- v0.2: integrity manifest + safe model-only export ---------------------
+
+
+def sha256_file(path: str | Path, chunk_size: int = 1024 * 1024) -> str:
+    """Return the SHA-256 hex digest of a file, read in bounded chunks."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as f:
+        while True:
+            chunk = f.read(chunk_size)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def config_hash(config: JEPAConfig | dict[str, Any]) -> str:
+    """Canonical SHA-256 of a config (stable key order, compact separators)."""
+    data = config.to_dict() if isinstance(config, JEPAConfig) else config
+    canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def write_manifest(
+    artifact_path: str | Path,
+    config: JEPAConfig | dict[str, Any],
+    extra: dict[str, Any] | None = None,
+) -> Path:
+    """Write ``<artifact>.manifest.json`` binding file hash + config hash."""
+    artifact = Path(artifact_path)
+    manifest: dict[str, Any] = {
+        "format_version": CHECKPOINT_FORMAT_VERSION,
+        "artifact": artifact.name,
+        "artifact_sha256": sha256_file(artifact),
+        "artifact_bytes": artifact.stat().st_size,
+        "config_sha256": config_hash(config),
+    }
+    if extra:
+        manifest.update(extra)
+    out = artifact.with_suffix(artifact.suffix + ".manifest.json")
+    out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
+def verify_manifest(artifact_path: str | Path) -> dict[str, Any]:
+    """Verify an artifact against its sidecar manifest; raise on mismatch."""
+    artifact = Path(artifact_path)
+    manifest_path = artifact.with_suffix(artifact.suffix + ".manifest.json")
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Manifest not found: {manifest_path}")
+    manifest: dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
+    actual = sha256_file(artifact)
+    if actual != manifest.get("artifact_sha256"):
+        raise ValueError(
+            f"SHA-256 mismatch for {artifact}: manifest={manifest.get('artifact_sha256')} "
+            f"actual={actual}"
+        )
+    if artifact.stat().st_size != manifest.get("artifact_bytes"):
+        raise ValueError(f"Size mismatch for {artifact} vs manifest")
+    return manifest
+
+
+def export_safe_model(
+    output_dir: str | Path,
+    model: JEPAModel,
+    config: JEPAConfig,
+) -> dict[str, Any]:
+    """Export model-only weights with an integrity manifest.
+
+    Uses safetensors (no pickle execution on load) when the optional
+    ``safetensors`` package is installed; otherwise falls back to the
+    torch model-only export and records ``format: torch`` in the manifest
+    so consumers know the trust requirement.  Config is written as JSON
+    alongside, never pickled into the weights file.
+    """
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    config_path = out_dir / "config.json"
+    config_path.write_text(
+        json.dumps(config.to_dict(), indent=2, default=str) + "\n", encoding="utf-8"
+    )
+    state: dict[str, torch.Tensor] = {}
+    for prefix, module in (
+        ("context_encoder", model.context_encoder),
+        ("target_encoder", model.target_encoder),
+        ("predictor", model.predictor),
+    ):
+        for key, value in module.state_dict().items():
+            state[f"{prefix}.{key}"] = value.detach().cpu()
+    try:
+        from safetensors.torch import save_file
+
+        weights_path = out_dir / "model.safetensors"
+        save_file(state, str(weights_path), metadata={"format": "pt"})
+        fmt = "safetensors"
+    except ImportError:
+        weights_path = out_dir / "model_only.pt"
+        _atomic_save(
+            {
+                "format_version": CHECKPOINT_FORMAT_VERSION,
+                "checkpoint_type": "model_only",
+                "context_encoder_state": model.context_encoder.state_dict(),
+                "target_encoder_state": model.target_encoder.state_dict(),
+                "predictor_state": model.predictor.state_dict(),
+                "config": config.to_dict(),
+            },
+            weights_path,
+        )
+        fmt = "torch"
+    manifest_path = write_manifest(
+        weights_path,
+        config,
+        extra={"export_format": fmt, "config_file": config_path.name},
+    )
+    return {
+        "weights": str(weights_path),
+        "format": fmt,
+        "config": str(config_path),
+        "manifest": str(manifest_path),
+        "weights_sha256": sha256_file(weights_path),
+        "config_sha256": config_hash(config),
+    }

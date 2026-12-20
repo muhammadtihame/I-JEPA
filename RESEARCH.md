@@ -12,6 +12,11 @@
 | Random patch masking baseline | Ablation baseline | Provided strictly to compare against spatial multi-block masking. |
 | VICReg-inspired variance/covariance regularization | Optional experimental hybrid | Disabled by default (`0.0`); enabling diverges from faithful I-JEPA. |
 | SVD effective rank & collapse warnings | Independent diagnostic | Monitors representation diversity beyond prediction loss. |
+| Invariant audit certificate (`jepa-lite audit`) | **Ours (v0.2)** | Machine-readable proof checks: leakage, gradient isolation, EMA exactness, padding invariance, mask disjointness, determinism, checkpoint integrity. |
+| Collapse-Aware Adaptive Controller (CAAC) | **Ours (v0.2)** | Closed-loop adaptation of regularization weights + EMA offset from rolling collapse-risk statistics with hysteresis and intervention logging. |
+| Hardware-budget planner (`jepa-lite plan`) | **Ours (v0.2)** | RAM/time-budget autoconfiguration with measured verification. |
+| NaN/Inf guard with rollback + incident log | **Ours (v0.2)** | Training hardening; rollback to last epoch checkpoint, LR-scale reduction. |
+| Safe export + SHA-256 manifest | **Ours (v0.2)** | Safetensors model-only export bound to config hash. |
 
 ## Verified Bibliography
 
@@ -30,3 +35,25 @@
 - **Generative modeling:** Models explicit data likelihood/distribution in pixel space. JEPA-Lite is non-generative and deterministic at inference time.
 - **Contrastive SSL:** Pulls augmented views together and pushes negatives apart. JEPA-Lite uses no negative pairs and relies on spatial prediction instead.
 - **Non-contrastive view invariance (BYOL/DINO/VICReg):** Matches two full transformed views of the same image. JEPA-Lite predicts missing *spatial regions* from a single shared transformed image, preserving spatial coordinates.
+
+## Comparison With Related Implementations (checked 2026-12-20)
+
+Hedged, dated snapshot; "to our knowledge" applies to every uniqueness
+statement. JEPA-Lite does **not** claim to invent I-JEPA or to be the only
+lightweight JEPA.
+
+| Project | Focus / scale | Hardware | Guarantees / collapse handling |
+| --- | --- | --- | --- |
+| facebookresearch/ijepa (Meta, official, archived) | I-JEPA ViT-H/G, ImageNet | GPU clusters (16xA100 to reproduce) | Reference implementation; no audit certificate |
+| facebookresearch/eb_jepa (Meta, 2026) | Lightweight JEPA library: image/video/action, CIFAR-10 probing ~91% (view-invariance + SIGReg/VICReg) | Single GPU, hours | Regularization ablations; no invariant audit / adaptive controller |
+| LeJEPA (Balestriero & LeCun, 2025) | SIGReg objective, provably non-collapsing, no EMA/stop-gradient | Up to ViT-H ImageNet | Theory-first collapse prevention by objective design |
+| keon/jepa | Minimal single-file educational I-JEPA, ~52.7% CIFAR-10 linear (100 epochs) | CPU/MPS/CUDA | Teaching code; faithfulness notes |
+| Tetif/ijepa-cifar10 | Tiny I-JEPA + registers/multi-layer targets/multi-hypothesis, 56-60% linear, 3 seeds | Single GPU | Architecture ablations with paired stats |
+| **JEPA-Lite (this repo)** | Tiny I-JEPA (1.7M params) for consumer hardware, Apple M1 8 GB first-class | CPU/MPS/CUDA | **Audit certificate + CAAC adaptive controller + hardware planner + robustness/seed evidence (v0.2)** |
+
+To our knowledge, no other open-source JEPA implementation combines a
+machine-readable invariant audit certificate, closed-loop collapse-aware
+adaptation with intervention logging, and hardware-budget
+autoconfiguration at tiny scale. Accuracy comparisons across these
+projects are not like-for-like (different objectives, backbones, epochs,
+and evaluation protocols) and are not claimed here.

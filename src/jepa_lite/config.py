@@ -130,6 +130,8 @@ class TrainingConfig:
     validate_every_n_epochs: int = 1
     save_plots: bool = True
     save_mask_visualizations: bool = True
+    nan_guard_max_incidents: int = 3
+    nan_guard_lr_factor: float = 0.5
 
 
 @dataclass
@@ -168,6 +170,35 @@ class RegularizationConfig:
     variance_weight: float = 0.0
     covariance_weight: float = 0.0
     variance_target: float = 1.0
+
+
+@dataclass
+class ControllerConfig:
+    """Collapse-Aware Adaptive Controller (CAAC) settings; disabled by default."""
+
+    enabled: bool = False
+    warmup_steps: int = 50
+    eval_interval_steps: int = 25
+    window_batches: int = 64
+    max_window_samples: int = 1024
+    min_window_samples: int = 128
+    risk_smoothing: float = 0.5
+    variance_floor: float = 0.01
+    rank_ratio_floor: float = 0.10
+    cosine_ceiling: float = 0.80
+    watch_enter_risk: float = 0.35
+    watch_exit_risk: float = 0.25
+    intervene_enter_risk: float = 0.60
+    intervene_exit_risk: float = 0.45
+    watch_variance_weight: float = 0.5
+    watch_covariance_weight: float = 0.05
+    watch_ema_offset: float = -0.002
+    intervene_variance_weight: float = 2.0
+    intervene_covariance_weight: float = 0.2
+    intervene_ema_offset: float = -0.005
+    max_variance_weight: float = 5.0
+    max_covariance_weight: float = 1.0
+    max_ema_offset: float = 0.01
 
 
 @dataclass
@@ -211,6 +242,7 @@ class JEPAConfig:
     ema: EMAConfig = field(default_factory=EMAConfig)
     loss: LossConfig = field(default_factory=LossConfig)
     regularization: RegularizationConfig = field(default_factory=RegularizationConfig)
+    controller: ControllerConfig = field(default_factory=ControllerConfig)
     evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
 
@@ -387,6 +419,40 @@ class JEPAConfig:
 
         if self.regularization.variance_weight < 0 or self.regularization.covariance_weight < 0:
             raise ConfigError("regularization weights must be >= 0")
+        if self.training.nan_guard_max_incidents < 0:
+            raise ConfigError("training.nan_guard_max_incidents must be >= 0")
+        if not (0.0 < self.training.nan_guard_lr_factor <= 1.0):
+            raise ConfigError("training.nan_guard_lr_factor must be in (0, 1]")
+        ctl = self.controller
+        if ctl.warmup_steps < 0 or ctl.eval_interval_steps <= 0:
+            raise ConfigError("controller warmup_steps >= 0 and eval_interval_steps > 0 required")
+        if ctl.window_batches <= 0 or ctl.max_window_samples <= 0 or ctl.min_window_samples <= 0:
+            raise ConfigError("controller window sizes must be positive")
+        if ctl.min_window_samples > ctl.max_window_samples:
+            raise ConfigError("controller.min_window_samples must be <= max_window_samples")
+        if not (0.0 <= ctl.risk_smoothing < 1.0):
+            raise ConfigError("controller.risk_smoothing must be in [0, 1)")
+        if ctl.variance_floor <= 0 or ctl.rank_ratio_floor <= 0:
+            raise ConfigError("controller variance/rank floors must be positive")
+        if not (-1.0 <= ctl.cosine_ceiling < 1.0):
+            raise ConfigError("controller.cosine_ceiling must be in [-1, 1)")
+        if not (0.0 <= ctl.watch_exit_risk < ctl.watch_enter_risk <= 1.0):
+            raise ConfigError("controller watch exit risk must be < watch enter risk")
+        if not (0.0 <= ctl.intervene_exit_risk < ctl.intervene_enter_risk <= 1.0):
+            raise ConfigError("controller intervene exit risk must be < intervene enter risk")
+        if ctl.watch_enter_risk >= ctl.intervene_enter_risk:
+            raise ConfigError("controller watch enter risk must be < intervene enter risk")
+        for name in (
+            "watch_variance_weight",
+            "watch_covariance_weight",
+            "intervene_variance_weight",
+            "intervene_covariance_weight",
+            "max_variance_weight",
+            "max_covariance_weight",
+            "max_ema_offset",
+        ):
+            if getattr(ctl, name) < 0:
+                raise ConfigError(f"controller.{name} must be >= 0")
         if self.evaluation.knn_k <= 0:
             raise ConfigError("evaluation.knn_k must be positive")
         if self.evaluation.knn_temperature <= 0:
