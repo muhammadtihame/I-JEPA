@@ -12,6 +12,7 @@ from typing import Any
 
 import torch
 
+from jepa_lite.audit import run_audit
 from jepa_lite.config import JEPAConfig, config_from_dict, load_config
 from jepa_lite.data.dataloader import build_dataloaders
 from jepa_lite.data.datasets import build_datasets
@@ -25,6 +26,9 @@ from jepa_lite.experiments.runner import run_experiment_suite
 from jepa_lite.inference.extract import extract_path_embeddings
 from jepa_lite.inference.predict import predict_image_latents
 from jepa_lite.models.jepa import JEPAModel
+from jepa_lite.planner import plan as build_plan
+from jepa_lite.planner import recommended_overrides
+from jepa_lite.training.checkpoint import export_safe_model
 from jepa_lite.training.losses import JEPALoss
 from jepa_lite.training.trainer import JEPATrainer
 from jepa_lite.utils.benchmark import benchmark_model
@@ -505,6 +509,48 @@ def _cmd_experiment(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_audit(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config, overrides=args.set)
+    cert = run_audit(cfg, device=args.device, checkpoint=args.checkpoint)
+    if args.output:
+        out = Path(args.output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(cert, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(cert, indent=2))
+    return 0 if cert["passed"] else 1
+
+
+def _cmd_plan(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config, overrides=args.set)
+    result = build_plan(
+        cfg,
+        ram_gb=args.ram_gb,
+        device=args.device,
+        dataset_size=args.dataset_size,
+        epochs=args.epochs,
+        time_budget_minutes=args.time_budget_minutes,
+        effective_batch=args.effective_batch,
+        verify=args.verify,
+    )
+    result["recommended_set_overrides"] = recommended_overrides(result)
+    if args.output:
+        out = Path(args.output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    ckpt_path = Path(args.checkpoint)
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    cfg = config_from_dict(ckpt["config"]) if isinstance(ckpt["config"], dict) else ckpt["config"]
+    model = JEPAModel.from_checkpoint(ckpt_path, device="cpu")
+    result = export_safe_model(args.output_dir, model, cfg)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def _cmd_dashboard(args: argparse.Namespace) -> int:
     app_path = Path(__file__).parent / "dashboard" / "app.py"
     cmd = [sys.executable, "-m", "streamlit", "run", str(app_path), "--", str(args.run)]
@@ -622,6 +668,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_exp.add_argument("--force", action="store_true")
     p_exp.add_argument("--device", default=None)
     p_exp.set_defaults(func=_cmd_experiment)
+
+    p_au = sub.add_parser(
+        "audit", help="Run invariant audit and emit a JSON certificate (non-zero exit on failure)."
+    )
+    p_au.add_argument("--config", required=True)
+    p_au.add_argument("--checkpoint", default=None)
+    p_au.add_argument("--device", default="cpu")
+    p_au.add_argument("--output", default=None)
+    p_au.add_argument("--set", action="append", default=[], help="Override key=value.")
+    p_au.set_defaults(func=_cmd_audit)
+
+    p_pl = sub.add_parser(
+        "plan", help="Hardware-budget autoconfiguration with predicted time/memory."
+    )
+    p_pl.add_argument("--config", required=True)
+    p_pl.add_argument("--ram-gb", type=float, required=True)
+    p_pl.add_argument("--device", default="cpu")
+    p_pl.add_argument("--dataset-size", type=int, default=45000)
+    p_pl.add_argument("--epochs", type=int, default=20)
+    p_pl.add_argument("--time-budget-minutes", type=float, default=None)
+    p_pl.add_argument("--effective-batch", type=int, default=32)
+    p_pl.add_argument("--verify", action="store_true", help="Measure throughput/RSS to verify.")
+    p_pl.add_argument("--output", default=None)
+    p_pl.add_argument("--set", action="append", default=[], help="Override key=value.")
+    p_pl.set_defaults(func=_cmd_plan)
+
+    p_xp = sub.add_parser("export", help="Export safe model-only weights with SHA-256 manifest.")
+    p_xp.add_argument("--checkpoint", required=True)
+    p_xp.add_argument("--output-dir", required=True)
+    p_xp.set_defaults(func=_cmd_export)
 
     p_db = sub.add_parser("dashboard", help="Launch optional local Streamlit research dashboard.")
     p_db.add_argument("--run", default="runs", help="Run directory to inspect.")

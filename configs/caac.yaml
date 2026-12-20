@@ -1,0 +1,7 @@
+inherits: tiny.yaml
+
+project:
+  experiment_name: cifar10-tiny-caac
+
+controller:
+  enabled: true

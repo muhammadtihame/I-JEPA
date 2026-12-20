@@ -24,6 +24,7 @@ from jepa_lite.training.checkpoint import (
     prune_old_checkpoints,
     save_checkpoint,
 )
+from jepa_lite.training.controller import CollapseAwareController
 from jepa_lite.training.losses import JEPALoss
 from jepa_lite.training.metrics import AverageMeterGroup
 from jepa_lite.training.optimizer import build_optimizer
@@ -74,10 +75,13 @@ def _check_finite_loss(loss: torch.Tensor, epoch: int, batch_idx: int, step: int
         )
 
 
+def _gradients_finite(parameters: list[nn.Parameter]) -> bool:
+    return all(p.grad is None or bool(torch.isfinite(p.grad).all()) for p in parameters)
+
+
 def _check_finite_gradients(parameters: list[nn.Parameter], epoch: int, step: int) -> None:
-    for p in parameters:
-        if p.grad is not None and not torch.isfinite(p.grad).all():
-            raise FloatingPointError(f"Non-finite gradient detected at epoch={epoch}, step={step}.")
+    if not _gradients_finite(parameters):
+        raise FloatingPointError(f"Non-finite gradient detected at epoch={epoch}, step={step}.")
 
 
 class JEPATrainer:
@@ -157,6 +161,13 @@ class JEPATrainer:
             schedule=config.ema.schedule,
         )
 
+        self.controller = CollapseAwareController(
+            config.controller,
+            base_variance_weight=config.regularization.variance_weight,
+            base_covariance_weight=config.regularization.covariance_weight,
+        )
+        self.nan_incidents = 0
+        self.incidents: list[dict[str, Any]] = []
         self.start_epoch = 0
         self.global_step = 0
         self.best_val_loss = float("inf")
@@ -177,6 +188,10 @@ class JEPATrainer:
             map_location=self.device,
             restore_rng=True,
         )
+        if ckpt.get("controller_state") is not None:
+            self.controller.load_state_dict(ckpt["controller_state"])
+            self.loss_fn.variance_weight = self.controller.state.variance_weight
+            self.loss_fn.covariance_weight = self.controller.state.covariance_weight
         self.start_epoch = int(ckpt["epoch"]) + 1
         self.global_step = int(ckpt["global_step"])
         self.best_val_loss = float(ckpt.get("best_val_loss", float("inf")))
@@ -187,6 +202,49 @@ class JEPATrainer:
             self.global_step,
             self.best_val_loss,
         )
+
+    def _handle_nonfinite(self, kind: str, epoch: int, batch_idx: int) -> bool:
+        """Record a NaN/Inf incident; rollback + LR cut. False => give up.
+
+        Rollback restores model/optimizer/scheduler/EMA from the last
+        epoch-boundary checkpoint (latest.pt) when one exists; the data
+        order continues from the current position (documented limitation,
+        exact mid-epoch resume is not claimed).  Returns True if training
+        may continue within the configured incident budget.
+        """
+        self.nan_incidents += 1
+        rolled_back = False
+        latest = self.ckpt_dir / "latest.pt"
+        if latest.exists():
+            try:
+                load_checkpoint(
+                    latest,
+                    model=self.model,
+                    optimizer=self.optimizer,
+                    scheduler=self.scheduler,
+                    ema_scheduler=self.ema_scheduler,
+                    scaler=self.scaler,
+                    map_location=self.device,
+                    restore_rng=False,
+                )
+                rolled_back = True
+            except Exception as exc:  # noqa: BLE001 - incident path must not crash silently
+                self.logger.warning("Rollback failed: %s", exc)
+        self.scheduler.lr_scale *= self.config.training.nan_guard_lr_factor
+        incident = {
+            "kind": kind,
+            "epoch": epoch,
+            "batch_idx": batch_idx,
+            "step": self.global_step,
+            "incident": self.nan_incidents,
+            "rolled_back_to_latest_checkpoint": rolled_back,
+            "lr_scale_after": self.scheduler.lr_scale,
+        }
+        self.incidents.append(incident)
+        with (self.output_dir / "incidents.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(incident) + "\n")
+        self.logger.warning("Non-finite %s incident %d: %s", kind, self.nan_incidents, incident)
+        return self.nan_incidents <= self.config.training.nan_guard_max_incidents
 
     def fit(self) -> TrainingResult:
         """Execute full training loop, validation, checkpointing, and summary output."""
@@ -286,7 +344,25 @@ class JEPATrainer:
                         )
                         scaled_loss = loss_out.total / float(pending_window_size)
 
-                    _check_finite_loss(loss_out.total, epoch, batch_idx, self.global_step)
+                    if not torch.isfinite(loss_out.total):
+                        if not self._handle_nonfinite("loss", epoch, batch_idx):
+                            raise FloatingPointError(
+                                "Non-finite loss incident budget exceeded "
+                                f"({self.nan_incidents} > "
+                                f"{cfg.training.nan_guard_max_incidents})"
+                            )
+                        self.optimizer.zero_grad(set_to_none=True)
+                        pending_microsteps = 0
+                        continue
+
+                    if self.controller.enabled:
+                        valid = masks.context_valid_mask.unsqueeze(-1).to(
+                            out.context_embeddings.dtype
+                        )
+                        pooled = (out.context_embeddings * valid).sum(dim=1) / valid.sum(
+                            dim=1
+                        ).clamp(min=1.0)
+                        self.controller.observe(pooled)
 
                     if self.scaler is not None:
                         self.scaler.scale(scaled_loss).backward()
@@ -320,7 +396,14 @@ class JEPATrainer:
 
                         if self.scaler is not None:
                             self.scaler.unscale_(self.optimizer)
-                            _check_finite_gradients(trainable_params, epoch, self.global_step)
+                            if not _gradients_finite(trainable_params):
+                                if not self._handle_nonfinite("gradient", epoch, batch_idx):
+                                    raise FloatingPointError(
+                                        "Non-finite gradient incident budget exceeded"
+                                    )
+                                self.optimizer.zero_grad(set_to_none=True)
+                                pending_microsteps = 0
+                                continue
                             if cfg.training.gradient_clip_norm > 0:
                                 grad_norm_val = float(
                                     torch.nn.utils.clip_grad_norm_(
@@ -334,7 +417,14 @@ class JEPATrainer:
                             if self.scaler.get_scale() < old_scale:
                                 optimizer_stepped = False
                         else:
-                            _check_finite_gradients(trainable_params, epoch, self.global_step)
+                            if not _gradients_finite(trainable_params):
+                                if not self._handle_nonfinite("gradient", epoch, batch_idx):
+                                    raise FloatingPointError(
+                                        "Non-finite gradient incident budget exceeded"
+                                    )
+                                self.optimizer.zero_grad(set_to_none=True)
+                                pending_microsteps = 0
+                                continue
                             if cfg.training.gradient_clip_norm > 0:
                                 grad_norm_val = float(
                                     torch.nn.utils.clip_grad_norm_(
@@ -348,6 +438,10 @@ class JEPATrainer:
 
                         if optimizer_stepped:
                             momentum = self.ema_scheduler.get_momentum(self.global_step)
+                            if self.controller.enabled:
+                                momentum = min(
+                                    1.0, max(0.0, momentum + self.controller.state.ema_offset)
+                                )
                             update_ema(
                                 self.model.context_encoder,
                                 self.model.target_encoder,
@@ -355,6 +449,17 @@ class JEPATrainer:
                                 copy_buffers=True,
                             )
                             self.global_step += 1
+                            if self.controller.enabled:
+                                ctl_state = self.controller.maybe_update(self.global_step)
+                                self.loss_fn.variance_weight = ctl_state.variance_weight
+                                self.loss_fn.covariance_weight = ctl_state.covariance_weight
+                                step_metrics["controller_risk"] = ctl_state.risk
+                                step_metrics["controller_variance_weight"] = (
+                                    ctl_state.variance_weight
+                                )
+                                step_metrics["controller_covariance_weight"] = (
+                                    ctl_state.covariance_weight
+                                )
 
                             synchronize_device(self.device)
                             batch_time = max(time.perf_counter() - batch_t0, 1e-9)
@@ -437,6 +542,7 @@ class JEPATrainer:
                     scaler=self.scaler,
                     mask_generator=self.mask_gen,
                     dataloader_generator=self.loaders.train_generator,
+                    controller=self.controller,
                 )
                 if is_best:
                     save_checkpoint(
@@ -452,6 +558,7 @@ class JEPATrainer:
                         scaler=self.scaler,
                         mask_generator=self.mask_gen,
                         dataloader_generator=self.loaders.train_generator,
+                        controller=self.controller,
                     )
                 if (epoch + 1) % cfg.training.checkpoint_interval == 0:
                     save_checkpoint(
@@ -467,6 +574,7 @@ class JEPATrainer:
                         scaler=self.scaler,
                         mask_generator=self.mask_gen,
                         dataloader_generator=self.loaders.train_generator,
+                        controller=self.controller,
                     )
                     prune_old_checkpoints(self.ckpt_dir, cfg.training.keep_last_n_checkpoints)
 
@@ -507,6 +615,8 @@ class JEPATrainer:
             except Exception as exc:
                 self.logger.warning("Failed to generate training plots: %s", exc)
 
+        if self.controller.enabled:
+            self.controller.write_interventions(self.output_dir / "controller_interventions.jsonl")
         elapsed_s = time.perf_counter() - t_start
         mem_final = measure_memory_mb(self.device)
         summary: dict[str, Any] = {
@@ -523,6 +633,8 @@ class JEPATrainer:
             "final_train_metrics": last_train_metrics,
             "final_val_metrics": last_val_metrics,
             "collapse_warnings": all_warnings,
+            "controller": self.controller.summary(),
+            "nan_incidents": self.nan_incidents,
             "model_stats": model_stats,
             "memory": mem_final,
             "environment": env_info,

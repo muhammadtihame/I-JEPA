@@ -88,6 +88,8 @@ training:
   validate_every_n_epochs: 1
   save_plots: true
   save_mask_visualizations: true
+  nan_guard_max_incidents: 3
+  nan_guard_lr_factor: 0.5
 
 optimizer:
   name: adamw
@@ -139,3 +141,28 @@ logging:
   jsonl: true
   tensorboard: false
   wandb: false
+
+controller:
+  enabled: false
+  warmup_steps: 50
+  eval_interval_steps: 25
+  window_batches: 64
+  max_window_samples: 1024
+  min_window_samples: 128
+  risk_smoothing: 0.5
+  variance_floor: 0.01
+  rank_ratio_floor: 0.10
+  cosine_ceiling: 0.80
+  watch_enter_risk: 0.35
+  watch_exit_risk: 0.25
+  intervene_enter_risk: 0.60
+  intervene_exit_risk: 0.45
+  watch_variance_weight: 0.5
+  watch_covariance_weight: 0.05
+  watch_ema_offset: -0.002
+  intervene_variance_weight: 2.0
+  intervene_covariance_weight: 0.2
+  intervene_ema_offset: -0.005
+  max_variance_weight: 5.0
+  max_covariance_weight: 1.0
+  max_ema_offset: 0.01
