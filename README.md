@@ -255,17 +255,32 @@ Note on checkpoint safety: full training checkpoints include pickled Python/NumP
 - **Hardware planner** — `jepa-lite plan --config configs/tiny.yaml --ram-gb 8 --verify` recommends preset/micro-batch/accumulation/precision for a RAM (and optional time) budget and verifies predictions against a measured benchmark.
 - **Hardening** — NaN/Inf guard with incident log, rollback to the last epoch checkpoint and LR reduction; safe model-only export with SHA-256 manifest (`jepa-lite export`).
 
-Measured CIFAR-10 results (preliminary, 2026-12-20, 4-core CPU VM; full ledger accompanies the v0.2 release):
+Measured CIFAR-10 results (journal experiment matrix, pre-registered protocol, 2026-12-21, 4-core CPU VM; 29 logged runs):
 
-| Run | Budget | Linear probe | k-NN |
-| --- | --- | ---: | ---: |
-| Tiny baseline (v0.1, seed 42) | 45k split x 4 epochs | 42.79% (random init 32.15%) | 37.47% (30.13%) |
-| Stress static (2 seeds) | 5k subset x 4 epochs | 29.26% | 26.02% |
-| Stress + fixed VICReg reg | identical | **45.01%** | **37.90%** |
-| Stress + CAAC (default thresholds) | identical | 29.26% (0 interventions - negative result) | 26.02% |
-| Stress + CAAC (calibrated, exploratory) | identical | 36.31% | 30.73% |
+| Run | Budget | Linear probe (mean +/- std) |
+| --- | --- | ---: |
+| Tiny baseline (v0.1, seed 42) | 45k split x 4 epochs | 42.79% (random init 32.15%), k-NN 37.47% |
+| Normal static (3 seeds) | 5k subset x 4 epochs | 29.75% +/- 0.04 |
+| Stress static (3 seeds) | identical | 29.52% +/- 1.54 |
+| Normal + fixed VICReg reg (3 seeds) | identical | 36.94% +/- 1.05 |
+| Stress + fixed VICReg reg (3 seeds) | identical | **45.25% +/- 0.42** (worst seed 44.96%) |
+| Stress + CAAC default thresholds (3 seeds) | identical | 29.52% (0 interventions, negative result) |
+| Stress + CAAC calibrated (3 seeds) | identical | 36.59% +/- 1.02 |
+| MAE-lite matched baseline (2 seeds) | identical | 41.70% +/- 0.21 |
+| Normal static (3 seeds) | 45k split x 4 epochs | 40.92% +/- 1.31 |
+| Normal + fixed VICReg reg (3 seeds) | identical | **47.00% +/- 0.98** |
+| Stress + fixed VICReg reg (3 seeds) | identical | 46.93% +/- 0.59 |
 
-Headline finding: at tiny scale and short training, always-on variance/covariance regularization dominates (+15.7 pts under stress); the adaptive controller only helps once its risk thresholds are calibrated to actually fire, and even then trails fixed regularization. Reported as measured, including the negative default-threshold result. I-JEPA itself is due to Assran et al. (2023); JEPA-Lite's contribution is verification, collapse-aware adaptation, hardware-budget planning, and robustness evidence at tiny scale. See [RESEARCH.md](RESEARCH.md) for provenance and an honest comparison with related implementations.
+Findings, reported as measured including negative results:
+
+- Always-on joint variance/covariance regularization dominates at tiny scale: +15.73 points paired under stress, +7.19 normal, and +6.07 at 9x budget. Neither term works alone; variance-only is harmful under stress (24.33%).
+- Ingredient isolation: learning rate alone is the sufficient stress ingredient (high LR + regularization = 45.78% +/- 0.93). Masking style, target normalization and micro-batch size do nothing. Joint regularization unlocks high learning rates by fixing anisotropy; effective-rank ratio tracks accuracy across all conditions (0.12 to 0.51 at small budget, 0.36 to 0.79 at full budget).
+- The stress advantage closes at larger budget (paired -0.07), so the effect is early-training acceleration of isotropization, not an asymptotic gap.
+- Transfer: CIFAR-100 linear probe 21.96% (stress + regularization) vs about 9.2% static and 9.80% random init. Low-label ordering holds at 1/5/10% labels. Blur and occlusion robustness hold.
+- Noise robustness is falsified: under Gaussian noise (sigma 0.1) the regularized model drops 45.51% to 23.50%, below random init (28.21%), while static drops only 30.69% to 27.41%. This caveat is part of the result.
+- The adaptive controller only helps once its risk thresholds are calibrated to actually fire, and even then trails fixed regularization.
+
+I-JEPA itself is due to Assran et al. (2023); JEPA-Lite's contribution is verification, collapse-aware adaptation, hardware-budget planning, and robustness evidence at tiny scale. See [RESEARCH.md](RESEARCH.md) for provenance and an honest comparison with related implementations.
 
 ## Limitations
 
