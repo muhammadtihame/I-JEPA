@@ -57,3 +57,43 @@ adaptation with intervention logging, and hardware-budget
 autoconfiguration at tiny scale. Accuracy comparisons across these
 projects are not like-for-like (different objectives, backbones, epochs,
 and evaluation protocols) and are not claimed here.
+
+## Journal Experiment Matrix (2026-12-21)
+
+Pre-registered protocol, 29 logged runs, all numbers measured on a 4-core
+CPU VM with config, seed, commit and wall-clock recorded per run.
+
+- Confirmatory (3 seeds, 20k-image budget): stress + fixed VICReg-style
+  regularization 45.25% +/- 0.42 linear probe vs stress static
+  29.52% +/- 1.54 (paired +15.73 points); normal + regularization
+  36.94% +/- 1.05 vs normal static 29.75% +/- 0.04 (paired +7.19).
+  CAAC with default thresholds made 0 interventions in all 6 runs and
+  matched static exactly (negative result); calibrated CAAC reached
+  36.59% +/- 1.02 and still trailed always-on regularization.
+- Ingredient isolation (2 seeds): learning rate alone reproduces the
+  full stress effect (45.78% +/- 0.93). Random masking, no target
+  normalization and micro-batch changes do nothing. Neither regularizer
+  term works alone: variance-only 24.33% under stress with effective-rank
+  ratio 0.082, covariance-only 30.49%; jointly the ratio rises 0.12 to
+  0.51. Effective-rank ratio tracks accuracy across conditions, which
+  supports the anisotropy account of the tiny-scale failure mode.
+- Transfer and robustness (single-seed checkpoints): CIFAR-100 probe
+  21.96% vs about 9.2% static and 9.80% random init; low-label ordering
+  holds at 1/5/10%; blur and occlusion hold. Gaussian noise falsifies
+  the robustness sub-claim: 45.51% to 23.50% at sigma 0.1, below random
+  init, while static falls only 30.69% to 27.41%.
+- Matched MAE-lite baseline (911,152 vs 916,352 trainable parameters,
+  same budget, 2 seeds, exploratory, no LR sweep): 41.70% +/- 0.21.
+  It beats static JEPA and normal-budget regularized JEPA and trails
+  high-LR regularized JEPA.
+- Full budget (45k x 4 epochs, 3 seeds): normal + regularization
+  47.00% +/- 0.98 vs normal static 40.92% +/- 1.31 (paired +6.07);
+  stress + regularization 46.93% +/- 0.59, so the stress advantage
+  closes at scale (paired -0.07). Interpretation: joint regularization
+  accelerates early isotropization and unlocks high learning rates; it
+  is not an asymptotic accuracy gap.
+
+Limitations: single-seed transfer/robustness checkpoints, no 20-epoch
+runs yet, no STL-10, no invariance (BYOL/DINO) baseline, noise
+sensitivity not yet mitigated. A TMLR-directed manuscript based on these
+results is in preparation; nothing here claims journal acceptance.
