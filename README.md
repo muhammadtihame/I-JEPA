@@ -282,6 +282,8 @@ Findings, reported as measured including negative results:
 
 I-JEPA itself is due to Assran et al. (2023); JEPA-Lite's contribution is verification, collapse-aware adaptation, hardware-budget planning, and robustness evidence at tiny scale. See [RESEARCH.md](RESEARCH.md) for provenance and an honest comparison with related implementations.
 
+Prior work: combining I-JEPA with VICReg is not new. Mo and Tong's C-JEPA (NeurIPS 2024) did that at ImageNet scale, with an invariance term and a projector. JEPA-Lite studies the variance and covariance terms alone at tiny scale and how they interact with learning rate. It is not a reproduction of the full C-JEPA objective. See [RESEARCH.md](RESEARCH.md).
+
 ## Limitations
 
 - Decreasing prediction loss alone does not prove useful representations; inspect variance, pairwise cosine similarity, effective rank, and linear probe / k-NN against the random-init baseline.
@@ -306,6 +308,8 @@ I-JEPA itself is due to Assran et al. (2023); JEPA-Lite's contribution is verifi
 6. Bardes, A., Ponce, J., & LeCun, Y. (2021). *VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning*. [arXiv:2105.04906](https://arxiv.org/abs/2105.04906).
 7. He, K., et al. (2021). *Masked Autoencoders Are Scalable Vision Learners* (MAE). [arXiv:2111.06377](https://arxiv.org/abs/2111.06377).
 8. Bardes, A., Garrido, Q., Ponce, J., Chen, X., Rabbat, M., LeCun, Y., Assran, M., & Ballas, N. (2024). *Revisiting Feature Prediction for Learning Visual Representations from Video* (V-JEPA). [arXiv:2404.08471](https://arxiv.org/abs/2404.08471).
+
+9. Mo, S., & Tong, S. (2024). *Connecting Joint-Embedding Predictive Architecture with Contrastive Self-supervised Learning* (C-JEPA). NeurIPS 2024 / [arXiv:2410.19560](https://arxiv.org/abs/2410.19560).
 
 ## License & Citation
 
