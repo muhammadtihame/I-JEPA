@@ -141,10 +141,11 @@ def analyze_model_representations(
     model: Any,
     dataloader: Any,
     device: torch.device,
-    max_samples: int = 64,
+    max_samples: int = 4096,
     encoder_source: str = "target",
     pool: str = "mean",
     thresholds: CollapseThresholds | None = None,
+    include_tokens: bool = True,
 ) -> dict[str, Any]:
     """Compute image-level and token-level diagnostics on a held-out sample of images."""
     was_training = model.training
@@ -163,7 +164,8 @@ def analyze_model_representations(
             tokens[:, 0, :] if (pool == "cls" and encoder.use_cls_token) else tokens.mean(dim=1)
         )
         img_embs.append(pooled.cpu())
-        tok_embs.append(tokens.reshape(-1, tokens.shape[-1]).cpu())
+        if include_tokens:
+            tok_embs.append(tokens.reshape(-1, tokens.shape[-1]).cpu())
         seen += images.shape[0]
         if seen >= max_samples:
             break
@@ -175,11 +177,12 @@ def analyze_model_representations(
         return {"stats": {}, "warnings": ["No samples available for representation diagnostics."]}
 
     image_matrix = torch.cat(img_embs, dim=0)[:max_samples]
-    token_matrix = torch.cat(tok_embs, dim=0)[: max_samples * 16]
 
     stats: dict[str, float] = {}
     stats.update(compute_embedding_stats(image_matrix, prefix="image_"))
-    stats.update(compute_embedding_stats(token_matrix, prefix="token_"))
+    if include_tokens:
+        token_matrix = torch.cat(tok_embs, dim=0)[: max_samples * 16]
+        stats.update(compute_embedding_stats(token_matrix, prefix="token_"))
     warnings = detect_collapse_warnings(stats, thresholds=thresholds, prefix="image_")
     return {
         "num_samples": int(image_matrix.shape[0]),

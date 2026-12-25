@@ -27,6 +27,7 @@ def aggregate_experiment_results(
         "final_train_loss",
         "val_cosine_similarity",
         "val_effective_rank",
+        "image_effective_rank",
         "linear_test_accuracy",
         "knn_accuracy",
         "elapsed_seconds",

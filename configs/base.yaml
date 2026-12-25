@@ -125,7 +125,7 @@ evaluation:
   knn_k: 20
   knn_temperature: 0.07
   collapse_diagnostics: true
-  collapse_num_samples: 64
+  collapse_num_samples: 4096
   collapse_variance_threshold: 0.001
   collapse_effective_rank_ratio_threshold: 0.05
   collapse_cosine_threshold: 0.95

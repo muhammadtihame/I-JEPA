@@ -1,0 +1,124 @@
+name: tiny-lr-term-isolation
+output_dir: runs/tiny-lr-term-isolation
+seeds:
+- 42
+- 43
+- 44
+evaluate: true
+diagnostic_samples: 4096
+experiments:
+- name: random-init
+  config: ../configs/tiny.yaml
+  random_baseline: true
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+- name: plain-lr0.003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.003
+  - regularization.variance_weight=0
+  - regularization.covariance_weight=0
+- name: both-lr0.003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.003
+  - regularization.variance_weight=0.1
+  - regularization.covariance_weight=0.01
+- name: plain-lr0.0003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.0003
+  - regularization.variance_weight=0
+  - regularization.covariance_weight=0
+- name: both-lr0.0003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.0003
+  - regularization.variance_weight=0.1
+  - regularization.covariance_weight=0.01
+- name: variance-lr0.0003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.0003
+  - regularization.variance_weight=0.1
+  - regularization.covariance_weight=0
+- name: covariance-lr0.0003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.0003
+  - regularization.variance_weight=0
+  - regularization.covariance_weight=0.01
+- name: plain-lr0.001
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.001
+  - regularization.variance_weight=0
+  - regularization.covariance_weight=0
+- name: variance-lr0.001
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.001
+  - regularization.variance_weight=0.1
+  - regularization.covariance_weight=0
+- name: covariance-lr0.001
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.001
+  - regularization.variance_weight=0
+  - regularization.covariance_weight=0.01
+- name: both-lr0.001
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.001
+  - regularization.variance_weight=0.1
+  - regularization.covariance_weight=0.01
+- name: variance-lr0.003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.003
+  - regularization.variance_weight=0.1
+  - regularization.covariance_weight=0
+- name: covariance-lr0.003
+  config: ../configs/tiny.yaml
+  overrides:
+  - training.epochs=5
+  - data.train_subset=1024
+  - data.download=true
+  - optimizer.learning_rate=0.003
+  - regularization.variance_weight=0
+  - regularization.covariance_weight=0.01

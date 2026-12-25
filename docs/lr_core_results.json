@@ -1,0 +1,107 @@
+[
+  {
+    "name": "both-lr0.0003",
+    "seed": 42,
+    "linear_test_accuracy": 0.26030001044273376,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.963201522827148
+  },
+  {
+    "name": "both-lr0.0003",
+    "seed": 43,
+    "linear_test_accuracy": 0.2709999978542328,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 13.049942970275879
+  },
+  {
+    "name": "both-lr0.0003",
+    "seed": 44,
+    "linear_test_accuracy": 0.27219998836517334,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 13.017333030700684
+  },
+  {
+    "name": "both-lr0.003",
+    "seed": 42,
+    "linear_test_accuracy": 0.27090001106262207,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 15.9136323928833
+  },
+  {
+    "name": "both-lr0.003",
+    "seed": 43,
+    "linear_test_accuracy": 0.2833000123500824,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 16.69867706298828
+  },
+  {
+    "name": "both-lr0.003",
+    "seed": 44,
+    "linear_test_accuracy": 0.28439998626708984,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 16.652435302734375
+  },
+  {
+    "name": "plain-lr0.0003",
+    "seed": 42,
+    "linear_test_accuracy": 0.25589999556541443,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.337760925292969
+  },
+  {
+    "name": "plain-lr0.0003",
+    "seed": 43,
+    "linear_test_accuracy": 0.26460000872612,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.226521492004395
+  },
+  {
+    "name": "plain-lr0.0003",
+    "seed": 44,
+    "linear_test_accuracy": 0.26589998602867126,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.479180335998535
+  },
+  {
+    "name": "plain-lr0.003",
+    "seed": 42,
+    "linear_test_accuracy": 0.25619998574256897,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 10.706643104553223
+  },
+  {
+    "name": "plain-lr0.003",
+    "seed": 43,
+    "linear_test_accuracy": 0.26260000467300415,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 9.979722023010254
+  },
+  {
+    "name": "plain-lr0.003",
+    "seed": 44,
+    "linear_test_accuracy": 0.2703000009059906,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 11.56761360168457
+  },
+  {
+    "name": "random-init",
+    "seed": 42,
+    "linear_test_accuracy": 0.2572999894618988,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.081249237060547
+  },
+  {
+    "name": "random-init",
+    "seed": 43,
+    "linear_test_accuracy": 0.2662999927997589,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.083049774169922
+  },
+  {
+    "name": "random-init",
+    "seed": 44,
+    "linear_test_accuracy": 0.2678000032901764,
+    "diagnostic_num_samples": 4096,
+    "image_effective_rank": 12.12592887878418
+  }
+]

@@ -208,7 +208,7 @@ class EvaluationConfig:
     knn_k: int = 20
     knn_temperature: float = 0.07
     collapse_diagnostics: bool = True
-    collapse_num_samples: int = 64
+    collapse_num_samples: int = 4096
     collapse_variance_threshold: float = 1e-3
     collapse_effective_rank_ratio_threshold: float = 0.05
     collapse_cosine_threshold: float = 0.95

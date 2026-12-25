@@ -20,6 +20,8 @@
 
 ## Verified Bibliography
 
+**Prior work:** Mo and Tong, *Connecting Joint-Embedding Predictive Architecture with Contrastive Self-supervised Learning* (C-JEPA, NeurIPS 2024), already combines I-JEPA with VICReg. [Conference paper](https://papers.neurips.cc/paper_files/paper/2024/file/04a80267ad46fc730011f8760f265054-Paper-Conference.pdf). The JEPA-Lite experiment proposed here isolates variance and covariance penalties at tiny scale and measures their interaction with learning rate. This is a narrower investigation, not a claim to have invented the combination. The implementation is not a reproduction of the full C-JEPA objective.
+
 1. **LeCun, Y. (2022).** *A Path Towards Autonomous Machine Intelligence.* OpenReview. https://openreview.net/forum?id=BZ5a1r-kVsf
 2. **Assran, M., Duval, Q., Misra, I., Bojanowski, P., Vincent, P., Rabbat, M., LeCun, Y., & Ballas, N. (2023).** *Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture.* CVPR 2023 / arXiv:2301.08243. https://arxiv.org/abs/2301.08243
 3. **Dosovitskiy, A., et al. (2020).** *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale.* arXiv:2010.11929. https://arxiv.org/abs/2010.11929

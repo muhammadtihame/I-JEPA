@@ -12,6 +12,7 @@ from jepa_lite.config import load_config
 from jepa_lite.evaluation.baselines import evaluate_random_baseline
 from jepa_lite.evaluation.knn import evaluate_knn
 from jepa_lite.evaluation.linear_probe import evaluate_linear_probe
+from jepa_lite.evaluation.representation import analyze_model_representations
 from jepa_lite.experiments.aggregate import aggregate_experiment_results
 from jepa_lite.training.trainer import JEPATrainer
 from jepa_lite.utils.logger import get_logger
@@ -95,6 +96,15 @@ def run_experiment_suite(
                             "test_accuracy"
                         )
                         row["knn_accuracy"] = base_eval.get("knn", {}).get("accuracy")
+                    if suite.get("diagnostic_samples"):
+                        diag = analyze_model_representations(
+                            trainer.model, trainer.loaders.val, trainer.device,
+                            max_samples=int(suite["diagnostic_samples"]),
+                            encoder_source=cfg.evaluation.encoder_source,
+                            pool=cfg.model.pool, include_tokens=False,
+                        )
+                        row["diagnostic_num_samples"] = diag.get("num_samples")
+                        row["image_effective_rank"] = diag["stats"].get("image_effective_rank")
                     run_dir.mkdir(parents=True, exist_ok=True)
                     with summary_path.open("w", encoding="utf-8") as f:
                         json.dump(row, f, indent=2)
@@ -118,6 +128,15 @@ def run_experiment_suite(
                     "linear_test_accuracy": None,
                     "knn_accuracy": None,
                 }
+                if suite.get("diagnostic_samples"):
+                    diag = analyze_model_representations(
+                        trainer.model, trainer.loaders.val, trainer.device,
+                        max_samples=int(suite["diagnostic_samples"]),
+                        encoder_source=cfg.evaluation.encoder_source,
+                        pool=cfg.model.pool, include_tokens=False,
+                    )
+                    row["diagnostic_num_samples"] = diag.get("num_samples")
+                    row["image_effective_rank"] = diag["stats"].get("image_effective_rank")
                 if (
                     run_eval
                     and trainer.splits.num_classes
