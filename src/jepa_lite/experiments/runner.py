@@ -98,10 +98,13 @@ def run_experiment_suite(
                         row["knn_accuracy"] = base_eval.get("knn", {}).get("accuracy")
                     if suite.get("diagnostic_samples"):
                         diag = analyze_model_representations(
-                            trainer.model, trainer.loaders.val, trainer.device,
+                            trainer.model,
+                            trainer.loaders.val,
+                            trainer.device,
                             max_samples=int(suite["diagnostic_samples"]),
                             encoder_source=cfg.evaluation.encoder_source,
-                            pool=cfg.model.pool, include_tokens=False,
+                            pool=cfg.model.pool,
+                            include_tokens=False,
                         )
                         row["diagnostic_num_samples"] = diag.get("num_samples")
                         row["image_effective_rank"] = diag["stats"].get("image_effective_rank")
@@ -130,10 +133,13 @@ def run_experiment_suite(
                 }
                 if suite.get("diagnostic_samples"):
                     diag = analyze_model_representations(
-                        trainer.model, trainer.loaders.val, trainer.device,
+                        trainer.model,
+                        trainer.loaders.val,
+                        trainer.device,
                         max_samples=int(suite["diagnostic_samples"]),
                         encoder_source=cfg.evaluation.encoder_source,
-                        pool=cfg.model.pool, include_tokens=False,
+                        pool=cfg.model.pool,
+                        include_tokens=False,
                     )
                     row["diagnostic_num_samples"] = diag.get("num_samples")
                     row["image_effective_rank"] = diag["stats"].get("image_effective_rank")

@@ -23,16 +23,25 @@ def main() -> None:
     for term in ("variance", "covariance", "both"):
         differences = {}
         for seed in seeds:
-            keys = [(f"{name}-lr{lr}", seed) for lr in ("0.0003", "0.003")
-                    for name in (term, "plain")]
+            keys = [
+                (f"{name}-lr{lr}", seed) for lr in ("0.0003", "0.003") for name in (term, "plain")
+            ]
             if all(k in scores for k in keys):
                 low_reg, low_plain, high_reg, high_plain = (scores[k] for k in keys)
                 differences[seed] = 100 * ((high_reg - high_plain) - (low_reg - low_plain))
-        print(json.dumps({"term": term, "interaction_pp_by_seed": differences,
-                          "mean_pp": statistics.mean(differences.values()) if differences else None,
-                          "sample_sd_pp": statistics.stdev(differences.values())
-                          if len(differences) > 1 else None,
-                          "complete_seeds": len(differences)}))
+        print(
+            json.dumps(
+                {
+                    "term": term,
+                    "interaction_pp_by_seed": differences,
+                    "mean_pp": statistics.mean(differences.values()) if differences else None,
+                    "sample_sd_pp": statistics.stdev(differences.values())
+                    if len(differences) > 1
+                    else None,
+                    "complete_seeds": len(differences),
+                }
+            )
+        )
 
 
 if __name__ == "__main__":
