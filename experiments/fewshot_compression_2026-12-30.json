@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-30",
+  "checkpoint": "full-normal-vicreg-s7, 45k x 4 epochs, seed 7",
+  "encoder_params": 799616,
+  "probe": "sklearn LogisticRegression on standardised frozen target embeddings, CIFAR-10 test",
+  "fewshot_pct_mean_std": {
+    "1_per_class": [
+      20.93,
+      1.9
+    ],
+    "5": [
+      25.27,
+      1.33
+    ],
+    "10": [
+      27.96,
+      0.65
+    ],
+    "25": [
+      32.62,
+      0.78
+    ],
+    "100": [
+      36.4,
+      0.79
+    ],
+    "500": [
+      46.51,
+      0.32
+    ],
+    "full_50k": 50.17
+  },
+  "random_encoder_pct": {
+    "10_per_class": [
+      21.57,
+      1.12
+    ],
+    "100_per_class": [
+      30.05,
+      0.41
+    ]
+  },
+  "compression_probe_10k_pct": {
+    "fp32": {
+      "bytes": 3198464,
+      "acc": 48.68
+    },
+    "8bit": {
+      "bytes": 814920,
+      "acc": 48.65
+    },
+    "4bit": {
+      "bytes": 414536,
+      "acc": 49.19
+    },
+    "2bit": {
+      "bytes": 214344,
+      "acc": 40.79
+    },
+    "1bit_sign": {
+      "bytes": 114248,
+      "acc": 45.3,
+      "fewshot10": 23.63
+    }
+  },
+  "limits": "single seed, fake quantization, no packed kernel, probe retrained after quantization"
+}

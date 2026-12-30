@@ -99,3 +99,26 @@ Limitations: single-seed transfer/robustness checkpoints, no 20-epoch
 runs yet, no STL-10, no invariance (BYOL/DINO) baseline, noise
 sensitivity not yet mitigated. A TMLR-directed manuscript based on these
 results is in preparation; nothing here claims journal acceptance.
+
+## Few-shot and weight compression (2026-12-30, exploratory)
+
+Post-hoc, single checkpoint (full-budget normal + VICReg, seed 7),
+frozen target encoder with 799,616 parameters, scikit-learn logistic
+probe on standardised embeddings, CIFAR-10 test set. Few-shot means
+are 5 label draws: 1 label per class 20.93% +/- 1.90, 5 per class
+25.27% +/- 1.33, 10 per class 27.96% +/- 0.65 against a random
+encoder at 21.57% +/- 1.12, 25 per class 32.62% +/- 0.78, 100 per
+class 36.40% +/- 0.79 against random 30.05% +/- 0.41, 500 per class
+46.51% +/- 0.32, full 50k probe 50.17%. Note this probe protocol
+differs from the torch linear probe in the matrix above, so 50.17%
+is not comparable to 47.00%.
+
+Per-tensor symmetric fake quantization of matrices, biases and norms
+in fp16, probe trained on 10,000 images: FP32 3,198,464 bytes at
+48.68%, 8-bit 814,920 bytes at 48.65%, 4-bit 414,536 bytes at
+49.19%, 2-bit 214,344 bytes at 40.79%, 1-bit sign weights with
+per-tensor mean absolute scale 114,248 bytes at 45.30%, with a
+10-labels-per-class probe of 23.63%. Limits: one seed, no packed
+kernel, probe retrained after quantization, no quantization-aware
+training. The 2-bit result below 1-bit sign is a scheme effect, not
+evidence that fewer bits are generally better.

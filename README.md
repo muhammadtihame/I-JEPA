@@ -280,6 +280,44 @@ Findings, reported as measured including negative results:
 - Noise robustness is falsified: under Gaussian noise (sigma 0.1) the regularized model drops 45.51% to 23.50%, below random init (28.21%), while static drops only 30.69% to 27.41%. This caveat is part of the result.
 - The adaptive controller only helps once its risk thresholds are calibrated to actually fire, and even then trails fixed regularization.
 
+### How small can it go? Few labels and 1-bit weights (2026-12-30)
+
+Post-hoc test on the full-budget normal + VICReg checkpoint (seed 7,
+45k x 4 epochs, no labels in pretraining). Frozen target encoder,
+799,616 parameters. Probe is scikit-learn logistic regression on
+standardised embeddings, CIFAR-10 test set, 5 label draws for few-shot.
+
+Few labels, total labelled images for the probe:
+
+| Labels per class | Total labels | Test accuracy |
+| ---: | ---: | ---: |
+| 1 | 10 | 20.93% +/- 1.90 |
+| 5 | 50 | 25.27% +/- 1.33 |
+| 10 | 100 | 27.96% +/- 0.65 (random encoder 21.57% +/- 1.12) |
+| 25 | 250 | 32.62% +/- 0.78 |
+| 100 | 1,000 | 36.40% +/- 0.79 (random encoder 30.05% +/- 0.41) |
+| 500 | 5,000 | 46.51% +/- 0.32 |
+| all | 50,000 | 50.17% |
+
+Weight compression, per-tensor symmetric fake quantization of matrices,
+biases and norms kept in fp16, probe trained on 10,000 images.
+FP32 encoder is 3,198,464 bytes and probes at 48.68% on this protocol.
+
+| Weights | Encoder size | Probe accuracy |
+| --- | ---: | ---: |
+| FP32 | 3,198,464 bytes | 48.68% |
+| 8-bit | 814,920 bytes | 48.65% |
+| 4-bit | 414,536 bytes | 49.19% |
+| 2-bit | 214,344 bytes | 40.79% |
+| 1-bit sign | 114,248 bytes | 45.30% |
+
+So a 114 KB sign-weight encoder keeps 45.30% against 48.68% FP32, and
+4-bit is lossless within probe noise. Honest limits: one checkpoint,
+one seed, fake quantization with no packed inference kernel, probe
+retrained after quantization, and 2-bit per-tensor is worse than 1-bit
+sign here, which says the quantization scheme matters more than bit
+count at this scale. Script: `scripts/fewshot_compression.py`.
+
 I-JEPA itself is due to Assran et al. (2023); JEPA-Lite's contribution is verification, collapse-aware adaptation, hardware-budget planning, and robustness evidence at tiny scale. See [RESEARCH.md](RESEARCH.md) for provenance and an honest comparison with related implementations.
 
 Prior work: combining I-JEPA with VICReg is not new. Mo and Tong's C-JEPA (NeurIPS 2024) did that at ImageNet scale, with an invariance term and a projector. JEPA-Lite studies the variance and covariance terms alone at tiny scale and how they interact with learning rate. It is not a reproduction of the full C-JEPA objective. See [RESEARCH.md](RESEARCH.md).
